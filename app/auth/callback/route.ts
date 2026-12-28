@@ -1,12 +1,6 @@
 import { NextResponse } from 'next/server'
+import { getSafeNext } from '@/lib/safe-next'
 import { createClient } from '@/lib/supabase/server'
-
-function getSafeNext(next: string | null): string {
-  if (!next || !next.startsWith('/') || next.startsWith('//')) {
-    return '/'
-  }
-  return next
-}
 
 function getErrorUrl(origin: string, next: string, error: string): URL {
   // A failed reset link should lead to requesting a new one, not to a login

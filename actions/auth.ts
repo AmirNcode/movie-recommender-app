@@ -134,7 +134,12 @@ export async function updatePassword(formData: FormData): Promise<AuthActionResu
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
-    return { status: 'error', error: error.message };
+    // Only these two tell the user how to pick a password that will work.
+    if (error.code === 'same_password' || error.code === 'weak_password') {
+      return { status: 'error', error: error.message };
+    }
+    logger.warn('PASSWORD_UPDATE_FAILED', { reason: error.code ?? error.name });
+    return { status: 'error', error: 'Could not save your password. Please try again.' };
   }
 
   const { error: signOutError } = await supabase.auth.signOut({ scope: 'others' });

@@ -38,7 +38,7 @@ export function ForgotPasswordForm({ linkFailed }: { linkFailed: boolean }) {
           a reset link is on its way.
         </p>
         <p className="text-xs text-gray-400 leading-relaxed">
-          Open it in this same browser. If nothing arrives in a few minutes, check your spam folder.
+          Open it within 5 minutes, in this same browser. If nothing arrives, check your spam folder.
         </p>
         <button
           type="button"

@@ -52,6 +52,8 @@ describe('requestPasswordReset', () => {
     expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('a@example.com', {
       redirectTo: 'https://films.example/auth/callback?next=%2Freset-password',
     });
+    // An action name missing from ACTION_LIMITS is allowed through unlimited.
+    expect(checkRateLimit).toHaveBeenCalledWith('203.0.113.1', 'requestPasswordReset');
   });
 
   it('answers the same when Supabase reports an error', async () => {
@@ -80,6 +82,16 @@ describe('updatePassword', () => {
     const result = await updatePassword(form({ password: 'long-enough', confirmPassword: 'long-enough' }));
     expect(result.status).toBe('error');
     expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['same_password', 'New password should be different from the old password.', /different/],
+    ['unexpected_failure', 'Database error on host db-1', /^Could not save your password/],
+  ])('shows a useful message for %s', async (code, message, shown) => {
+    auth.updateUser.mockResolvedValue({ error: { code, message, name: 'AuthApiError' } });
+    const result = await updatePassword(form({ password: 'long-enough', confirmPassword: 'long-enough' }));
+    expect(result).toEqual({ status: 'error', error: expect.stringMatching(shown) });
+    expect(auth.signOut).not.toHaveBeenCalled();
   });
 
   it('saves the password and signs out other devices', async () => {

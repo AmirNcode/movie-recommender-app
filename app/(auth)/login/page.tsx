@@ -6,12 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'motion/react';
 import { Loader2, Film } from 'lucide-react';
 import { login } from '@/actions/auth';
+import { getSafeNext } from '@/lib/safe-next';
 import { createClient } from '@/lib/supabase/client';
-
-function getSafeNext(next: string | null): string {
-  if (!next || !next.startsWith('/') || next.startsWith('//')) return '/';
-  return next;
-}
 
 function readNextFromLocation(): string {
   if (typeof window === 'undefined') return '/';
