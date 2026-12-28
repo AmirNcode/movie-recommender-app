@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.4"
-  }
   public: {
     Tables: {
       movie_night_cards: {
@@ -331,6 +326,7 @@ export type Database = {
       swipe_events: {
         Row: {
           action: Database["public"]["Enums"]["swipe_action"]
+          client_op_id: string | null
           created_at: string
           id: string
           movie_director: string | null
@@ -342,10 +338,12 @@ export type Database = {
           recommendation_reason: string | null
           source: string | null
           tmdb_movie_id: number
+          undo_snapshot: Json | null
           user_id: string
         }
         Insert: {
           action: Database["public"]["Enums"]["swipe_action"]
+          client_op_id?: string | null
           created_at?: string
           id?: string
           movie_director?: string | null
@@ -357,10 +355,12 @@ export type Database = {
           recommendation_reason?: string | null
           source?: string | null
           tmdb_movie_id: number
+          undo_snapshot?: Json | null
           user_id: string
         }
         Update: {
           action?: Database["public"]["Enums"]["swipe_action"]
+          client_op_id?: string | null
           created_at?: string
           id?: string
           movie_director?: string | null
@@ -372,6 +372,7 @@ export type Database = {
           recommendation_reason?: string | null
           source?: string | null
           tmdb_movie_id?: number
+          undo_snapshot?: Json | null
           user_id?: string
         }
         Relationships: []
@@ -556,6 +557,7 @@ export type Database = {
         }
         Returns: number
       }
+      forget_movie: { Args: { p_tmdb_movie_id: number }; Returns: undefined }
       match_candidates: {
         Args: { p_count?: number; p_query: string; p_user_id: string }
         Returns: {
@@ -570,6 +572,14 @@ export type Database = {
         }[]
       }
       rebuild_movie_pool: { Args: { p_tmdb_ids: number[] }; Returns: number }
+      record_card_action: {
+        Args: {
+          p_action: Database["public"]["Enums"]["swipe_action"]
+          p_op_id: string
+          p_tmdb_movie_id: number
+        }
+        Returns: string
+      }
       record_swipe_event: {
         Args: {
           p_action: Database["public"]["Enums"]["swipe_action"]
@@ -589,9 +599,16 @@ export type Database = {
         Args: { p_night_id: string; p_tmdb_id: number }
         Returns: number
       }
+      undo_card_action: { Args: { p_op_id: string }; Returns: string }
     }
     Enums: {
-      swipe_action: "unwatched" | "watched" | "loved" | "disliked"
+      swipe_action:
+        | "unwatched"
+        | "watched"
+        | "loved"
+        | "disliked"
+        | "want_to_watch"
+        | "not_interested"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -719,7 +736,15 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      swipe_action: ["unwatched", "watched", "loved", "disliked"],
+      swipe_action: [
+        "unwatched",
+        "watched",
+        "loved",
+        "disliked",
+        "want_to_watch",
+        "not_interested",
+      ],
     },
   },
 } as const
+

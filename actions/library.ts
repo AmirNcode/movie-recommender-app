@@ -9,7 +9,7 @@ import { isPro } from '@/lib/billing';
 import { capCinemaDna, isValidCinemaDna } from '@/lib/cinema-dna';
 
 function mapHistoryRow(row: Database['public']['Tables']['swipe_events']['Row']): HistoryItem | null {
-  if (row.action === 'unwatched') return null;
+  if (row.action !== 'watched' && row.action !== 'loved' && row.action !== 'disliked') return null;
 
   return {
     id: row.id,
