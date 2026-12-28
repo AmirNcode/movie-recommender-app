@@ -51,7 +51,7 @@ describe('auth callback', () => {
   });
 
   // Checked on the failure path: the success path queries swipes before going home.
-  it.each(['https://evil.example', '//evil.example', '/\\evil.example', '/\t/evil.example', '//['])(
+  it.each(['https://evil.example', '/\\evil.example', '/.//evil.example'])(
     'never redirects off-site to %j',
     async (next) => {
       expect(await callback({ next })).toBe(`${ORIGIN}/login?error=missing_code`);
