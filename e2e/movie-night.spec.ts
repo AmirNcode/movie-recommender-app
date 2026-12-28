@@ -8,8 +8,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
-process.loadEnvFile?.('.env');
-
 const MATCH_HEADING = "It's a match!";
 
 function creds(prefix: string): { email: string; password: string } {

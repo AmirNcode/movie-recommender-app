@@ -9,7 +9,16 @@
     "lint": "eslint .",
     "clean": "next clean",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "npm run test:e2e:local",
+    "dev:local": "node scripts/local-env.mjs next dev",
+    "build:local": "node scripts/local-env.mjs next build",
+    "start:local": "node scripts/local-env.mjs next start",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "test:e2e:local": "node scripts/local-env.mjs playwright test",
+    "db:start": "supabase start -x studio,storage-api,imgproxy,edge-runtime,logflare,vector",
+    "db:reset": "supabase db reset --local",
+    "db:types": "supabase gen types --local --lang typescript --schema public > types/supabase.ts.tmp && mv types/supabase.ts.tmp types/supabase.ts",
+    "db:seed:real": "node scripts/seed-real-movies.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.42.0",

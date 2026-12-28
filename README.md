@@ -32,11 +32,24 @@ Filmmoo is a Tinder-style movie recommendation app. Swipe on movie cards to buil
 3. Apply migrations to your Supabase project: `npx supabase db push` (migrations live in `supabase/migrations/` and are the schema source of truth).
 4. `npm run dev`
 
+### Local database
+
+Use this for development and tests, so nothing reaches a hosted project. Needs Docker and the Supabase CLI.
+
+1. `npm run db:start` — start Supabase locally (the first run downloads its images).
+2. `npm run db:reset` — apply every migration, then `supabase/seed.sql` (124 made-up movies).
+3. `node scripts/make-local-env.mjs --keys-from <file with TMDB_API_KEY>` — write `.env.localdb`.
+4. `npm run dev:local`
+
+The `:local` scripts and both test suites below refuse to run unless the database address is on this computer. They also turn off billing, email and error reporting. `npm run db:seed:real` adds 100 real movies with posters; run `npm run db:reset` before the database tests to remove them.
+
 ### Scripts
 
 - `npm run dev` / `npm run build` / `npm run start`
 - `npm run lint` — ESLint · `npm test` — Vitest unit tests
-- `npx playwright test` — smoke E2E (needs env + a reachable Supabase project)
+- `npm run test:db` — tests against the local database
+- `npm run build:local && npm run test:e2e:local` — E2E at phone size against the local database
+- `npm run db:types` — regenerate `types/supabase.ts` from the local database
 - `node --env-file=.env scripts/backfill-embeddings.mjs` — embed pool movies missing vectors (the nightly cron keeps new rows embedded)
 
 ### Cron routes (bearer-gated by `CRON_SECRET`)

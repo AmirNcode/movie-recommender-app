@@ -1,9 +1,10 @@
 /**
  * Seeds throwaway Supabase auth users for the e2e specs and deletes them
  * afterward. The smoke spec uses one user; the Movie Night spec (S6) needs
- * three (host, guest, and a third account for the RLS-denial check). Requires
- * SUPABASE_SECRET_KEY / NEXT_PUBLIC_SUPABASE_URL (loaded from .env — Node reads
- * it directly since this runs outside Next.js's own env loading).
+ * three (host, guest, and a third account for the RLS-denial check).
+ *
+ * Runs only against the local database: loadLocalEnv throws, before any user is
+ * created, when .env.localdb is missing or points anywhere else.
  */
 import { createClient } from '@supabase/supabase-js';
 
@@ -14,15 +15,15 @@ function email(tag: string): string {
 }
 
 export default async function globalSetup() {
-  process.loadEnvFile?.('.env');
+  // Playwright compiles static imports to CommonJS, which this module is not.
+  const { loadLocalEnv } = await import('../scripts/local-env.mjs');
+  const env = loadLocalEnv();
+  // The specs read these too: test workers inherit this process's environment.
+  Object.assign(process.env, env);
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const secretKey = process.env.SUPABASE_SECRET_KEY;
-  if (!url || !secretKey) {
-    throw new Error(
-      'E2E tests require NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in the environment.'
-    );
-  }
+  const url = env.NEXT_PUBLIC_SUPABASE_URL;
+  const secretKey = env.SUPABASE_SECRET_KEY;
+  if (!secretKey) throw new Error('SUPABASE_SECRET_KEY is missing from .env.localdb.');
 
   const admin = createClient(url, secretKey, { auth: { persistSession: false } });
 
