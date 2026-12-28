@@ -6,7 +6,7 @@
  */
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, Check, Clapperboard, Heart, Loader2, Users, X } from 'lucide-react';
@@ -65,7 +65,6 @@ function actionToLiked(action: SwipeAction): boolean {
 
 export default function MovieNightPage() {
   const router = useRouter();
-  const supabase = useMemo(() => createClient(), []);
 
   const [phase, setPhase] = useState<Phase>('lobby');
   const [nightId, setNightId] = useState<string | null>(null);
@@ -121,6 +120,11 @@ export default function MovieNightPage() {
 
   const subscribe = useCallback(
     (id: string) => {
+      // Created here, not during render: this page is prerendered at build
+      // time, when the Supabase env vars may be absent (CI). The browser
+      // client is a singleton, so repeat calls return the same instance.
+      const supabase = createClient();
+
       if (channelRef.current) {
         void supabase.removeChannel(channelRef.current);
         channelRef.current = null;
@@ -152,7 +156,7 @@ export default function MovieNightPage() {
         channelRef.current = channel;
       });
     },
-    [supabase, goToMatch, loadDeck]
+    [goToMatch, loadDeck]
   );
 
   // Fallback poll for the cross-device transitions while waiting on the partner,
@@ -202,9 +206,9 @@ export default function MovieNightPage() {
   // Tear down the Realtime channel on unmount.
   useEffect(() => {
     return () => {
-      if (channelRef.current) void supabase.removeChannel(channelRef.current);
+      if (channelRef.current) void createClient().removeChannel(channelRef.current);
     };
-  }, [supabase]);
+  }, []);
 
   const handleCreate = useCallback(async () => {
     setBusy(true);
