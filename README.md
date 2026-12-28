@@ -23,7 +23,7 @@ Filmmoo is a Tinder-style movie recommendation app. Swipe on movie cards to buil
 - **AI:** `@google/genai` — `gemini-2.5-flash` (recommendations, Cinema DNA), `gemini-embedding-001` (768-dim movie embeddings)
 - **Billing:** Stripe subscriptions (webhook-driven entitlements)
 - **Email:** Resend · **Observability:** Sentry + Vercel Analytics
-- **Deploy:** Vercel (crons in `vercel.json`)
+- **Deploy:** Netlify (`netlify.toml`, crons in `netlify/functions`)
 
 ## Local development
 

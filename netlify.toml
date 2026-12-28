@@ -1,0 +1,9 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Netlify fails a deploy when the value of a variable marked secret appears in
+  # the output. These two ship to every browser by design (NEXT_PUBLIC_), so
+  # skip them. Never add a server-only key here.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"

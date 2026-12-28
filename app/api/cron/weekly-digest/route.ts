@@ -1,4 +1,3 @@
-import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getActiveQueueForUser } from '@/lib/movie-queue';
 import { sendDigest } from '@/lib/email';
@@ -7,10 +6,12 @@ import { getSiteUrl } from '@/lib/site-url';
 import { logger } from '@/lib/logger';
 
 // Weekly re-engagement digest (S9). Bearer-gated by CRON_SECRET and scheduled
-// via vercel.json (Monday 16:00 UTC). Processes up to BATCH_SIZE opted-in
+// via netlify/functions (Monday 16:00 UTC). Processes up to BATCH_SIZE opted-in
 // users per run — at current scale that's every opted-in user in one run;
 // a larger user base would need a pagination cursor across runs.
 
+// Uses the web Request/Response, not next/server: the Netlify function that
+// runs this handler is bundled outside Next.js, where next/server won't load.
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -19,7 +20,7 @@ const BATCH_SIZE = 50;
 const SEND_CONCURRENCY = 5;
 const PICKS_PER_USER = 3;
 
-function isAuthorized(request: NextRequest): boolean {
+function isAuthorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET;
   if (!secret) return false;
   return request.headers.get('authorization') === `Bearer ${secret}`;
@@ -68,15 +69,15 @@ async function processInChunks(
   return counts;
 }
 
-export async function GET(request: NextRequest) {
+export async function GET(request: Request) {
   if (!isAuthorized(request)) {
-    return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
+    return Response.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   }
 
   const admin = createAdminClient();
   if (!admin) {
     logger.error('WEEKLY_DIGEST_MISCONFIGURED', {});
-    return NextResponse.json({ ok: false, error: 'Server misconfigured' }, { status: 500 });
+    return Response.json({ ok: false, error: 'Server misconfigured' }, { status: 500 });
   }
 
   const startedAt = Date.now();
@@ -91,7 +92,7 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       logger.error('WEEKLY_DIGEST_QUERY_FAILED', { error: error.message });
-      return NextResponse.json({ ok: false, error: 'Query failed' }, { status: 500 });
+      return Response.json({ ok: false, error: 'Query failed' }, { status: 500 });
     }
 
     const counts = await processInChunks(admin, profiles ?? []);
@@ -99,9 +100,9 @@ export async function GET(request: NextRequest) {
 
     logger.info('WEEKLY_DIGEST_DONE', { candidates: (profiles ?? []).length, ...counts, durationMs });
 
-    return NextResponse.json({ ok: true, candidates: (profiles ?? []).length, ...counts, durationMs });
+    return Response.json({ ok: true, candidates: (profiles ?? []).length, ...counts, durationMs });
   } catch (err) {
     logger.error('WEEKLY_DIGEST_FAILED', { error: String(err) });
-    return NextResponse.json({ ok: false, error: 'Digest run failed' }, { status: 500 });
+    return Response.json({ ok: false, error: 'Digest run failed' }, { status: 500 });
   }
 }
