@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'motion/react';
 import { Loader2, Film } from 'lucide-react';
 import { login } from '@/actions/auth';
@@ -16,6 +16,16 @@ function getSafeNext(next: string | null): string {
 function readNextFromLocation(): string {
   if (typeof window === 'undefined') return '/';
   return getSafeNext(new URLSearchParams(window.location.search).get('next'));
+}
+
+/** Shown when /auth/callback could not sign the user in from an email link or Google. */
+function CallbackErrorNotice() {
+  if (!useSearchParams().has('error')) return null;
+  return (
+    <div role="status" className="p-3 text-sm text-amber-200 bg-amber-400/10 border border-amber-400/20 rounded-xl">
+      We couldn&apos;t sign you in automatically. If you just confirmed your email, log in below.
+    </div>
+  );
 }
 
 export default function LoginPage() {
@@ -91,6 +101,9 @@ export default function LoginPage() {
 
         <div className="bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-xl shadow-2xl">
           <form onSubmit={handleSubmit} className="space-y-4">
+            <Suspense fallback={null}>
+              <CallbackErrorNotice />
+            </Suspense>
             {error && (
               <div className="p-3 text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-xl">
                 {error}
@@ -117,6 +130,11 @@ export default function LoginPage() {
                 className="w-full h-12 bg-black/40 border border-white/10 rounded-2xl px-4 text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
                 placeholder="••••••••"
               />
+              <div className="text-right">
+                <Link href="/forgot-password" className="text-sm text-gray-400 hover:text-white hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
             </div>
 
             <button

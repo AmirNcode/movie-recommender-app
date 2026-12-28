@@ -87,7 +87,7 @@ export default function SignupPage() {
           </h1>
           <p className="text-gray-400 text-sm">
             {pendingEmail
-              ? 'You may need to confirm your email before Filmmoo signs you in.'
+              ? 'One more step if you\'re new to Filmmoo.'
               : 'Join to personalize your recommendations and save movies to your watchlist.'}
           </p>
         </div>
@@ -99,10 +99,13 @@ export default function SignupPage() {
                 <MailCheck size={24} />
               </div>
               <div className="text-sm text-gray-300">
-                We sent a confirmation link to <span className="text-white font-medium">{pendingEmail}</span>.
+                If you&apos;re new, we sent a confirmation link to{' '}
+                <span className="text-white font-medium break-words">{pendingEmail}</span>. Open it to finish signing up.
               </div>
               <p className="text-xs text-gray-400 leading-relaxed">
-                Open the email, confirm your account, then come back and log in if Filmmoo doesn&apos;t sign you in automatically.
+                Already have an account with this email? We won&apos;t send a link.{' '}
+                <Link href="/login" className="text-white font-medium hover:underline">Log in</Link> or{' '}
+                <Link href="/forgot-password" className="text-white font-medium hover:underline">reset your password</Link>.
               </p>
               <button
                 type="button"
