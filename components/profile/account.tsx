@@ -239,7 +239,7 @@ export function Account({ profile }: { profile: ProfileDetails | null }) {
           role="switch"
           aria-checked={digestOptIn}
           aria-label="Toggle weekly digest email"
-          className={`relative w-12 h-11 rounded-full transition-colors shrink-0 disabled:opacity-60 ${digestOptIn ? 'bg-surface' : 'bg-surface'}`}
+          className={`relative w-12 h-11 rounded-full transition-colors shrink-0 disabled:opacity-60 ${digestOptIn ? 'bg-raised' : 'bg-ground'}`}
         >
           <span
             className={`absolute top-3 left-0.5 w-5 h-5 rounded-full transition-transform ${digestOptIn ? 'translate-x-6 bg-ink' : 'translate-x-0 bg-muted'}`}

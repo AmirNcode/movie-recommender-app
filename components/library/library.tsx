@@ -36,7 +36,7 @@ export function Library() {
     <main className="mx-auto w-full max-w-xl space-y-5 px-4 pt-[calc(env(safe-area-inset-top)+20px)] pb-6 lg:max-w-none lg:px-10">
       <header className="flex items-center justify-between">
         <h1 className="font-title text-5xl">Library</h1>
-        <Link className="grid size-12 place-items-center" aria-label="Profile" href="/profile">
+        <Link className="grid size-12 lg:hidden place-items-center" aria-label="Profile" href="/profile">
           <CircleUserRound size={30} />
         </Link>
       </header>

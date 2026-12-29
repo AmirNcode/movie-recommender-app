@@ -14,7 +14,7 @@ const MARKS: Record<CardAction, { label: string; Icon: LucideIcon }> = {
   loved: { label: 'seen, loved', Icon: Heart },
 };
 
-export const STRIP_POSTER = 'w-13 [@media(min-height:740px)]:w-16';
+export const STRIP_POSTER = 'w-[clamp(44px,14vw,64px)]';
 
 /** The day's five posters, each with a mark for what was decided. */
 export function PickStrip({
@@ -27,7 +27,7 @@ export function PickStrip({
   onSelect: (position: number) => void;
 }) {
   return (
-    <ul aria-label="Today's five" className="flex shrink-0 justify-center gap-3">
+    <ul aria-label="Today's five" className="flex shrink-0 justify-center gap-2">
       {picks.map((pick) => {
         const mark = pick.decision && MARKS[pick.decision.action];
         const isCurrent = pick.position === current?.position;

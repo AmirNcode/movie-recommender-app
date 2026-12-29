@@ -48,3 +48,13 @@
 .with-tabs {
   --tabs-height: calc(84px + env(safe-area-inset-bottom));
 }
+
+@media (min-width:64rem) {
+  .with-tabs {
+    --tabs-height: 0px;
+    padding-left: 13rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::after, *::before { animation: none !important; transition: none !important; }
+}

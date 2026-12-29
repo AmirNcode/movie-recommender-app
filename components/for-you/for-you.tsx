@@ -122,17 +122,17 @@ function Pick({ pick }: { pick: DailyPick }) {
 
   return (
     <>
-      <article className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-surface">
+      <article className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-surface lg:flex lg:items-center">
         <Poster
           movie={pick}
           sizes="(min-width: 480px) 448px, 100vw"
           priority
           // The title is already below.
-          fallback={<span />}
-          className="aspect-auto size-full rounded-none"
+          fallback={<p className="hidden p-8 text-xl text-muted lg:block">{pick.synopsis}</p>}
+          className="aspect-auto size-full rounded-none lg:w-1/2 lg:shrink-0"
         />
-        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-ground from-55% to-transparent px-5 pt-20 pb-5">
-          <h2 className="line-clamp-2 font-title text-4xl leading-[0.95] text-balance wrap-anywhere">{pick.title}</h2>
+        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-ground from-55% to-transparent px-5 pt-20 pb-5 lg:static lg:bg-none lg:p-9">
+          <h2 className="line-clamp-2 font-title text-4xl lg:text-6xl leading-[0.95] text-balance wrap-anywhere">{pick.title}</h2>
           {meta && <p className="mt-1.5">{meta}</p>}
           <p className="mt-2 text-pretty text-muted">{pick.reason}</p>
         </div>

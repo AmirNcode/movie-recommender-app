@@ -31,6 +31,7 @@ export default async function globalSetup() {
   const accounts: Record<string, [string, string]> = {
     smoke: ['E2E_TEST_EMAIL', 'E2E_TEST_PASSWORD'],
     lib: ['LIB_EMAIL', 'LIB_PASSWORD'],
+    layout: ['LAYOUT_EMAIL','LAYOUT_PASSWORD'],
     details: ['DETAILS_EMAIL', 'DETAILS_PASSWORD'],
     a: ['MN_A_EMAIL', 'MN_A_PASSWORD'],
     b: ['MN_B_EMAIL', 'MN_B_PASSWORD'],

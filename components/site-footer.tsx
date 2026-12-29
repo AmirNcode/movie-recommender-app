@@ -10,7 +10,7 @@ export function SiteFooter() {
             href="https://www.themoviedb.org/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center opacity-90 transition-opacity hover:opacity-100"
+            className="inline-flex min-h-11 items-center opacity-90 transition-opacity hover:opacity-100"
             aria-label="The Movie Database"
           >
             <Image src="/tmdb-logo.svg" alt="TMDB" width={137} height={18} />
@@ -21,7 +21,7 @@ export function SiteFooter() {
               href="https://www.justwatch.com/"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-ink underline underline-offset-4"
+              className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4"
             >
               JustWatch
             </a>
