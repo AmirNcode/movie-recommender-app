@@ -20,6 +20,8 @@ const EMBED_BATCH_SIZE = 100;
 export const TASTE_WEIGHTS: Record<string, number> = {
   loved: 1.0,
   watched: 0.4,
+  want_to_watch: 0.3,
+  not_interested: -0.3,
   disliked: -0.7,
 };
 

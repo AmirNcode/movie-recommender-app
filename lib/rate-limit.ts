@@ -57,6 +57,9 @@ export function parseRateLimitResult(data: unknown, windowMs: number): RateLimit
 const ACTION_LIMITS: Record<string, RateLimitConfig> = {
     // Paid Gemini call — fail closed so a DB hiccup can't disable cost control.
     getMovieRecommendation: { maxRequests: 10, windowMs: 60_000, failMode: 'closed' },
+    // Paid Gemini call, at most one a day per person: also fail closed.
+    makePicks: { maxRequests: 6, windowMs: 60_000, failMode: 'closed' },
+    getPicks: { maxRequests: 60, windowMs: 60_000 },
     getQueuedMovies: { maxRequests: 30, windowMs: 60_000 },
     refillQueuedMovies: { maxRequests: 10, windowMs: 60_000 },
     getOnboardingMovies: { maxRequests: 10, windowMs: 60_000 },

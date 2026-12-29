@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { failureStatus, isSameOrigin, jsonFailure, jsonPrivate } from './http';
+import { failureStatus, isSameOrigin, jsonFailure, jsonPrivate, readJson } from './http';
 
 const post = (headers: Record<string, string>) =>
   new Request('http://internal:8888/api/actions', { method: 'POST', headers });
@@ -42,4 +42,27 @@ it('says when to try again', async () => {
   expect(response.status).toBe(429);
   expect(response.headers.get('retry-after')).toBe('7');
   expect(await response.json()).toEqual({ code: 'rate_limited', message: 'Slow down.' });
+});
+
+describe('readJson', () => {
+  const send = (body: string, headers: Record<string, string> = {}) =>
+    new Request('http://filmmoo.test/api/x', {
+      method: 'POST',
+      headers: { origin: 'http://filmmoo.test', host: 'filmmoo.test', 'content-type': 'application/json', ...headers },
+      body,
+    });
+
+  it('reads an object sent by our own page', async () => {
+    expect(await readJson(send('{"a":1}', { 'content-type': 'application/json; charset=utf-8' }))).toEqual({ a: 1 });
+  });
+  it.each([
+    ['another site', '{}', { origin: 'https://evil.test' }],
+    ['a form', '{}', { 'content-type': 'text/plain' }],
+    ['broken JSON', '{', {}],
+    ['a list', '[]', {}],
+    ['null', 'null', {}],
+    ['too much', JSON.stringify({ a: 'x'.repeat(100_000) }), {}],
+  ])('refuses %s', async (_, body, headers) => {
+    expect(await readJson(send(body, headers as Record<string, string>))).toBeNull();
+  });
 });

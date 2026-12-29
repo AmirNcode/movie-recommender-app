@@ -4,9 +4,11 @@
  * reloads and cannot be spoofed or bloated by the client.
  */
 import 'server-only';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { getCachedMoviesByIds } from '@/lib/movie-queue';
 import { sanitiseForPrompt } from '@/lib/sanitise';
+import type { Database } from '@/types/supabase';
 
 /** Minimal movie metadata used to describe the user's taste to the model. */
 export type TasteEntry = {
@@ -22,6 +24,10 @@ export type TasteProfile = {
   loved: TasteEntry[];
   watched: TasteEntry[];
   disliked: TasteEntry[];
+  /** On the watchlist, without a rating: a rated movie counts by its rating. */
+  wanted: TasteEntry[];
+  /** Swiped away as not for them. */
+  notInterested: TasteEntry[];
   unwatched: TasteEntry[];
   /** Titles to exclude from the recommendation (most-recent 60 seen). */
   seenTitles: string[];
@@ -42,7 +48,7 @@ export function tasteLabel(entry: TasteEntry): string {
   return parts.join(' ');
 }
 
-/** The four taste-profile list sections shared by prompt builders. */
+/** The taste-profile list sections shared by prompt builders. */
 export function tasteSectionsText(profile: TasteProfile): string {
   return `LOVED (highly rated by user):
 ${profile.loved.length ? profile.loved.map(tasteLabel).join('\n') : 'None yet'}
@@ -53,6 +59,12 @@ ${profile.watched.length ? profile.watched.map(tasteLabel).join('\n') : 'None ye
 DISLIKED:
 ${profile.disliked.length ? profile.disliked.map(tasteLabel).join('\n') : 'None yet'}
 
+WANTS TO WATCH:
+${profile.wanted.length ? profile.wanted.map(tasteLabel).join('\n') : 'None yet'}
+
+NOT FOR THEM (judged from the poster, not seen):
+${profile.notInterested.length ? profile.notInterested.map(tasteLabel).join('\n') : 'None yet'}
+
 HAVEN'T WATCHED (swiped past):
 ${profile.unwatched.length ? profile.unwatched.map(tasteLabel).join('\n') : 'None yet'}`;
 }
@@ -62,21 +74,33 @@ ${profile.unwatched.length ? profile.unwatched.map(tasteLabel).join('\n') : 'Non
  *
  * Metadata for each rated movie is hydrated from movies_cache first, then
  * falls back to the most-recent swipe_events row (covers recommendation-
- * sourced swipes that never entered the discovery cache). Reads use the
- * user-scoped client so RLS restricts rows to the caller.
+ * sourced swipes that never entered the discovery cache). Without a `client`,
+ * reads use the request's own, so RLS restricts rows to the caller.
  */
-export async function buildTasteProfile(userId: string): Promise<TasteProfile> {
-  const supabase = await createClient();
+export async function buildTasteProfile(
+  userId: string,
+  client?: SupabaseClient<Database>
+): Promise<TasteProfile> {
+  const supabase = client ?? (await createClient());
 
-  const { data: states } = await supabase
-    .from('swipe_states')
-    .select('tmdb_movie_id, latest_action, updated_at')
-    .eq('user_id', userId)
-    .order('updated_at', { ascending: false })
-    .limit(300);
+  const [{ data: states }, { data: saved }] = await Promise.all([
+    supabase
+      .from('swipe_states')
+      .select('tmdb_movie_id, latest_action, updated_at')
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false })
+      .limit(300),
+    supabase
+      .from('watchlists')
+      .select('tmdb_movie_id, movie_title, movie_year, movie_director, movie_genre')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(300),
+  ]);
 
   const stateRows = states ?? [];
-  const ids = stateRows.map((s) => s.tmdb_movie_id);
+  const savedRows = saved ?? [];
+  const ids = [...new Set([...stateRows, ...savedRows].map((row) => row.tmdb_movie_id))];
 
   const metadata = new Map<number, TasteEntry>();
 
@@ -116,17 +140,31 @@ export async function buildTasteProfile(userId: string): Promise<TasteProfile> {
         });
       }
     }
+
+    for (const row of savedRows) {
+      if (metadata.has(row.tmdb_movie_id) || !row.movie_title) continue;
+      metadata.set(row.tmdb_movie_id, {
+        tmdbId: row.tmdb_movie_id,
+        title: row.movie_title,
+        year: row.movie_year ?? 0,
+        director: row.movie_director ?? 'Unknown Director',
+        genre: row.movie_genre ?? 'Unknown Genre',
+      });
+    }
   }
 
   const loved: TasteEntry[] = [];
   const watched: TasteEntry[] = [];
   const disliked: TasteEntry[] = [];
+  const notInterested: TasteEntry[] = [];
   const unwatched: TasteEntry[] = [];
+  const rated = new Set<number>();
   const seenTitles: string[] = [];
 
   // stateRows are ordered newest-first, so the partitions and seenTitles
   // are naturally most-recent-first before capping.
   for (const state of stateRows) {
+    if (['loved', 'watched', 'disliked'].includes(state.latest_action)) rated.add(state.tmdb_movie_id);
     const entry = metadata.get(state.tmdb_movie_id);
     if (!entry) continue;
     seenTitles.push(sanitiseForPrompt(entry.title));
@@ -140,16 +178,26 @@ export async function buildTasteProfile(userId: string): Promise<TasteProfile> {
       case 'disliked':
         disliked.push(entry);
         break;
+      case 'not_interested':
+        notInterested.push(entry);
+        break;
       case 'unwatched':
         unwatched.push(entry);
         break;
     }
   }
 
+  const wanted = savedRows.flatMap((row) => {
+    const entry = metadata.get(row.tmdb_movie_id);
+    return entry && !rated.has(row.tmdb_movie_id) ? [entry] : [];
+  });
+
   return {
     loved: loved.slice(0, 60),
     watched: watched.slice(0, 60),
     disliked: disliked.slice(0, 60),
+    wanted: wanted.slice(0, 60),
+    notInterested: notInterested.slice(0, 60),
     unwatched: unwatched.slice(0, 60),
     seenTitles: seenTitles.slice(0, 60),
   };

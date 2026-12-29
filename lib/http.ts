@@ -40,3 +40,22 @@ export function isSameOrigin(request: Request): boolean {
     return false;
   }
 }
+
+const MAX_BODY = 64 * 1024;
+
+/**
+ * The JSON object in a write from our own pages, or null for anything else.
+ * Asking for a JSON content type also keeps out plain forms on other sites.
+ */
+export async function readJson(request: Request): Promise<Record<string, unknown> | null> {
+  if (!isSameOrigin(request)) return null;
+  if (!request.headers.get('content-type')?.startsWith('application/json')) return null;
+  try {
+    const text = await request.text();
+    if (text.length > MAX_BODY) return null;
+    const body: unknown = JSON.parse(text);
+    return typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
