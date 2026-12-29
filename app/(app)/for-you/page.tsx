@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
+import { ForYou } from '@/components/for-you/for-you';
 
 export const metadata: Metadata = { title: 'For you | Filmmoo' };
 
+/** The browser asks for the picks: only it knows the person's date, and preloading must not make any. */
 export default function ForYouPage() {
   return (
-    <main className="mx-auto w-full max-w-lg px-5 pt-[calc(env(safe-area-inset-top)+20px)]">
-      <h1 className="font-title text-5xl">For you</h1>
-      <p className="mt-3 text-muted">Coming soon.</p>
+    <main className="mx-auto flex h-[calc(100dvh-var(--tabs-height))] max-w-md flex-col px-4 pt-[env(safe-area-inset-top)] pb-4">
+      <h1 className="flex h-14 shrink-0 items-center font-title text-3xl">For you</h1>
+      <ForYou />
     </main>
   );
 }

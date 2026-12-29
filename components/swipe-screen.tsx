@@ -6,6 +6,7 @@ import { use, useEffect, useState } from 'react';
 import { Deck } from '@/components/deck/deck';
 import { useDeck } from '@/components/deck-provider';
 import { FilterSheet } from '@/components/filter-sheet';
+import { Message } from '@/components/ui/message';
 import { useToast } from '@/components/ui/toast';
 import type { Direction } from '@/lib/gesture';
 import type { MovieCard, Rating } from '@/types/cards';
@@ -83,15 +84,15 @@ export function SwipeScreen({ initial }: { initial: Promise<SwipeStart> }) {
           onOpen={(movie) => router.push(`/movie/${movie.tmdbId}`)}
           empty={
             deck.status === 'error' || first?.movies === null ? (
-              <Message title="Movies did not load" action="Try again" onAction={() => void deck.reload()}>
+              <Message title="Movies did not load" actions={[{ label: 'Try again', onClick: () => void deck.reload() }]}>
                 Check your connection. Your swipes are safe.
               </Message>
             ) : genres.length > 0 ? (
-              <Message title="No more in these genres" action="Change genres" onAction={() => setIsFilterOpen(true)}>
+              <Message title="No more in these genres" actions={[{ label: 'Change genres', onClick: () => setIsFilterOpen(true) }]}>
                 You have seen every movie we have in the ones you picked.
               </Message>
             ) : (
-              <Message title="That is all for now" action="Try again" onAction={() => void deck.reload()}>
+              <Message title="That is all for now" actions={[{ label: 'Try again', onClick: () => void deck.reload() }]}>
                 We add new movies often.
               </Message>
             )
@@ -158,27 +159,5 @@ function HeaderButton({
     >
       {children}
     </button>
-  );
-}
-
-function Message({
-  title,
-  action,
-  onAction,
-  children,
-}: {
-  title: string;
-  action: string;
-  onAction: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex h-full flex-col items-center justify-center px-4 text-center">
-      <h2 className="font-title text-4xl text-balance">{title}</h2>
-      <p className="mt-2 max-w-prose text-muted">{children}</p>
-      <button type="button" onClick={onAction} className="mt-6 min-h-13 rounded-button bg-ink px-6 font-semibold text-ground">
-        {action}
-      </button>
-    </div>
   );
 }

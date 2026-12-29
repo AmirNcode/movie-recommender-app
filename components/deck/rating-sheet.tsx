@@ -14,11 +14,14 @@ const RATINGS: { rating: Rating; label: string; Icon: LucideIcon }[] = [
 export function RatingSheet({
   open,
   movieTitle,
+  current = null,
   onRate,
   onClose,
 }: {
   open: boolean;
   movieTitle: string;
+  /** The rating it has now, if any. */
+  current?: Rating | null;
   onRate: (rating: Rating) => void;
   onClose: () => void;
 }) {
@@ -30,10 +33,12 @@ export function RatingSheet({
           <button
             key={rating}
             type="button"
+            aria-pressed={current ? current === rating : undefined}
             onClick={() => onRate(rating)}
             className={cn(
               'flex h-20 flex-1 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-button font-semibold',
-              rating === 'loved' ? 'bg-red' : 'bg-raised'
+              rating === 'loved' ? 'bg-red' : 'bg-raised',
+              current === rating && 'ring-2 ring-ink'
             )}
           >
             <Icon aria-hidden size={26} strokeWidth={2} />

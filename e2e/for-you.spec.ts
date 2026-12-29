@@ -1,0 +1,44 @@
+import { test, expect } from '@playwright/test';
+import { logIn } from './helpers';
+
+test('five picks persist, toggle and refresh on a new day', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.clock.setFixedTime(new Date());
+  await logIn(page);
+  const want = page.getByRole('button', { name: 'Want to watch', exact: true });
+  const picks = page.getByRole('link', { name: 'For you', exact: true });
+  const swipe = page.getByRole('link', { name: 'Swipe', exact: true });
+  const save = async () => {
+    await expect(want).toBeVisible();
+    await page.waitForTimeout(400);
+    const sent = page.waitForResponse((r) => r.url().endsWith('/api/actions') && r.ok());
+    await want.click();
+    await sent;
+  };
+  for (let i = 0; i < 4; i++) await save();
+  await picks.click();
+  await expect(page.getByText(/Swipe 1 more movie/)).toBeVisible();
+  await swipe.click();
+  await save();
+  await picks.click();
+  const strip = page.getByRole('list', { name: "Today's five" }).getByRole('button');
+  await expect(strip).toHaveCount(5);
+  const titles = () => strip.evaluateAll((items) => items.map((item) => item.ariaLabel));
+  const before = await titles();
+  await page.screenshot({ path: test.info().outputPath('picks.png') });
+  await page.reload();
+  await expect.poll(titles).toEqual(before);
+  await save();
+  await expect(strip.nth(1)).toHaveAttribute('aria-current', 'true');
+  await strip.first().click();
+  await save();
+  await expect.poll(titles).toEqual(before);
+  await swipe.click();
+  await expect(page).toHaveURL('/swipe');
+  const tomorrow = new Date(Date.now() + 86400000);
+  await page.clock.setFixedTime(tomorrow);
+  const date = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'));
+  const next = page.waitForRequest((r) => r.url().includes('/api/picks?date=' + date));
+  await picks.click();
+  await next;
+});

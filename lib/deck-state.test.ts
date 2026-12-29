@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MovieCard } from '@/types/cards';
-import { addMovies, decide, emptyDeck, undoLast } from './deck-state';
+import { addMovies, decide, dropSwipe, emptyDeck, undoLast } from './deck-state';
 
 const movie = (tmdbId: number): MovieCard => ({
   tmdbId,
@@ -43,5 +43,11 @@ describe('decide and undo', () => {
   it('can put a movie back that was never in the deck, once', () => {
     const undone = undoLast(decide(deckOf(1), movie(9), 'op'));
     expect(ids(addMovies(undone!.deck, [movie(9)], new Set()))).toEqual([9, 1]);
+  });
+  it('forgets one swipe that was reversed elsewhere, so the movie can come back', () => {
+    const deck = dropSwipe(decide(decide(deckOf(1, 2, 3), movie(1), 'op-1'), movie(2), 'op-2'), 'op-1');
+    expect(ids(deck)).toEqual([3]);
+    expect(undoLast(deck)?.opId).toBe('op-2');
+    expect(ids(addMovies(deck, [movie(1), movie(2)], new Set()))).toEqual([3, 1]);
   });
 });

@@ -19,6 +19,8 @@ type OutboxValue = {
   flush: () => Promise<void>;
   clear: () => void;
   pendingMovieIds: () => Set<number>;
+  /** Whether anything is unsaved right now, also between two renders. */
+  hasWaiting: () => boolean;
 };
 
 const OutboxContext = createContext<OutboxValue | null>(null);
@@ -95,6 +97,7 @@ export function OutboxProvider({ userId, children }: { userId: string; children:
       flush: outbox.flush,
       clear: outbox.clear,
       pendingMovieIds: outbox.pendingMovieIds,
+      hasWaiting: () => outbox.getState().waiting > 0,
     }),
     [outbox, state]
   );

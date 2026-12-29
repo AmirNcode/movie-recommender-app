@@ -32,6 +32,11 @@ export function undoLast(deck: DeckState): { deck: DeckState; opId: string } | n
   };
 }
 
+/** Forgets a swipe that was reversed on another screen, so its movie can come up again. */
+export function dropSwipe(deck: DeckState, opId: string): DeckState {
+  return { ...deck, history: deck.history.filter((entry) => entry.opId !== opId) };
+}
+
 function idOf(movie: MovieCard): number {
   return movie.tmdbId;
 }

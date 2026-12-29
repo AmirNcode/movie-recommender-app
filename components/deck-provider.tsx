@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useOutbox } from '@/components/outbox-provider';
-import { addMovies, decide, emptyDeck, undoLast, type DeckState } from '@/lib/deck-state';
+import { addMovies, decide, dropSwipe, emptyDeck, undoLast, type DeckState } from '@/lib/deck-state';
 import type { CardAction, MovieCard } from '@/types/cards';
 
 /** Asks for more when this few are left. */
@@ -18,6 +18,8 @@ type DeckValue = {
   /** Saves a swipe and takes the movie off the deck, wherever it was chosen. */
   act: (movie: MovieCard, action: CardAction) => string;
   undo: () => void;
+  /** Reverses one swipe, whichever it was, without putting its movie back on top. */
+  undoOne: (opId: string) => void;
   canUndo: boolean;
   /** Starts over with new movies, after the filter changed or loading failed. */
   reload: () => Promise<void>;
@@ -103,6 +105,14 @@ export function DeckProvider({ children }: { children: ReactNode }) {
     update(undone.deck);
   }, [reverse, update]);
 
+  const undoOne = useCallback(
+    (opId: string) => {
+      reverse(opId);
+      update(dropSwipe(latest.current, opId));
+    },
+    [reverse, update]
+  );
+
   const reload = useCallback(() => {
     update({ ...latest.current, movies: [] });
     return fetchMore();
@@ -116,12 +126,13 @@ export function DeckProvider({ children }: { children: ReactNode }) {
       start,
       act,
       undo,
+      undoOne,
       canUndo: deck.history.length > 0,
       reload,
       genres,
       setGenres,
     };
-  }, [act, deck, genres, load, reload, start, undo]);
+  }, [act, deck, genres, load, reload, start, undo, undoOne]);
 
   return <DeckContext.Provider value={value}>{children}</DeckContext.Provider>;
 }

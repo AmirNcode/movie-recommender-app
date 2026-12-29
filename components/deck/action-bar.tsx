@@ -16,10 +16,13 @@ const BUTTONS: { direction: Direction; Icon: LucideIcon }[] = [
 export function ActionBar({
   allowed,
   labels,
+  chosen = null,
   onAction,
 }: {
   allowed: ReadonlySet<Direction>;
   labels: ActionLabels;
+  /** The one already chosen, where that can be seen and reversed. */
+  chosen?: Direction | null;
   onAction: (direction: Direction) => void;
 }) {
   return (
@@ -28,10 +31,12 @@ export function ActionBar({
         <button
           key={direction}
           type="button"
+          aria-pressed={chosen ? chosen === direction : undefined}
           onClick={() => onAction(direction)}
           className={cn(
             'flex h-16 min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-button text-sm font-semibold transition-transform active:scale-[0.97] motion-reduce:transition-none',
-            direction === 'right' ? 'flex-[1.6] bg-red' : 'flex-1 bg-surface hover:bg-raised'
+            direction === 'right' ? 'flex-[1.6] bg-red' : 'flex-1 bg-surface hover:bg-raised',
+            chosen === direction && 'ring-2 ring-ink'
           )}
         >
           <Icon aria-hidden size={24} strokeWidth={2} />
