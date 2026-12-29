@@ -61,10 +61,10 @@ function Results({ list, q, clear }: { list: LibraryList; q: string; clear: () =
   const [failed, fail] = useState(false);
   const [revision, refresh] = useState(0);
   const sentinel = useRef<HTMLDivElement>(null);
-  const { act } = useDeck();
-  const { forget, state } = useOutbox();
+  const { act, forget } = useDeck();
+  const { state } = useOutbox();
   useEffect(() => {
-    if (state.waiting) return;
+    // A failed write must not block reading the saved list.
     let active = true;
     let observer: IntersectionObserver | undefined;
     const previous = cache.get(key);
@@ -84,6 +84,7 @@ function Results({ list, q, clear }: { list: LibraryList; q: string; clear: () =
         if (!result.next || result.items.length >= (previous?.items.length ?? 0)) {
           if (cache.size >= 12 && !cache.has(key)) cache.delete(cache.keys().next().value!);
           cache.set(key, result);
+          fail(false);
           setPage(result);
           if (result.next && sentinel.current) {
             observer = new IntersectionObserver(
@@ -103,10 +104,17 @@ function Results({ list, q, clear }: { list: LibraryList; q: string; clear: () =
         }
       } while (result.next);
     }
-    void load().catch(() => {
-      if (active) fail(true);
-    });
+    // Give a pending save a moment to finish before reading an older snapshot.
+    const timer = setTimeout(
+      () => {
+        void load().catch(() => {
+          if (active) fail(true);
+        });
+      },
+      state.waiting ? 500 : 0,
+    );
     return () => {
+      clearTimeout(timer);
       active = false;
       observer?.disconnect();
     };
@@ -115,7 +123,7 @@ function Results({ list, q, clear }: { list: LibraryList; q: string; clear: () =
     if (!entry || !page) return;
     if (rating) act(entry, rating);
     else if (list === 'want') act(entry, 'not_interested');
-    else forget(entry.tmdbId);
+    else forget(entry);
     const items = page.items.flatMap((item) =>
       item.tmdbId !== entry.tmdbId
         ? [item]
@@ -141,6 +149,11 @@ function Results({ list, q, clear }: { list: LibraryList; q: string; clear: () =
           </Link>
         ))}
       </nav>
+      {state.waiting > 0 && (
+        <p role="status" className="text-muted">
+          Unsaved changes may not appear yet.
+        </p>
+      )}
       {page && <PosterGrid items={page.items} select={select} />}
       {failed ? (
         <button
@@ -153,7 +166,7 @@ function Results({ list, q, clear }: { list: LibraryList; q: string; clear: () =
           Library unavailable. Try again
         </button>
       ) : !page ? (
-        <p role="status">{state.waiting ? 'Waiting for swipes to save' : 'Loading movies…'}</p>
+        <p role="status">Loading movies…</p>
       ) : (
         !page.items.length && (
           <div className="py-12 text-center">

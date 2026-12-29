@@ -35,10 +35,10 @@ export function SwipeScreen({ initial }: { initial: Promise<SwipeStart> }) {
   const genres = deck.genres ?? first?.genres ?? [];
 
   function onAction(movie: MovieCard, direction: Direction, rating?: Rating) {
-    if (direction === 'left') deck.act(movie, 'not_interested');
-    else if (direction === 'up' && rating) deck.act(movie, rating);
+    if (direction === 'left') deck.act(movie, 'not_interested', 'swipe');
+    else if (direction === 'up' && rating) deck.act(movie, rating, 'swipe');
     else if (direction === 'right') {
-      deck.act(movie, 'want_to_watch');
+      deck.act(movie, 'want_to_watch', 'swipe');
       toast('Saved to your list');
     }
   }

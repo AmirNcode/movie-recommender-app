@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MovieCard } from '@/types/cards';
-import { addMovies, decide, dropSwipe, emptyDeck, undoLast } from './deck-state';
+import { addMovies, changeElsewhere, decide, dropSwipe, emptyDeck, undoLast } from './deck-state';
 
 const movie = (tmdbId: number): MovieCard => ({
   tmdbId,
@@ -50,4 +50,13 @@ describe('decide and undo', () => {
     expect(undoLast(deck)?.opId).toBe('op-2');
     expect(ids(addMovies(deck, [movie(1), movie(2)], new Set()))).toEqual([3, 1]);
   });
+});
+
+it('keeps library and pick actions out of Swipe undo and stale refills', () => {
+  const swiped = decide(decide(deckOf(1, 2, 3), movie(1), 'a'), movie(2), 'b');
+  const edited = changeElsewhere(changeElsewhere(swiped, movie(2), 'rerate'), movie(3), 'pick');
+  expect(undoLast(edited)?.opId).toBe('a');
+  expect(ids(addMovies(edited, [movie(2), movie(3)], new Set()))).toEqual([]);
+  const reset = changeElsewhere(dropSwipe(edited, 'pick'), movie(2), null);
+  expect(ids(addMovies(reset, [movie(2), movie(3)], new Set()))).toEqual([2, 3]);
 });

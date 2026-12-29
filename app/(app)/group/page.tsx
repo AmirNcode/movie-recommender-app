@@ -334,7 +334,7 @@ export default function MovieNightPage() {
               {index + 1} of {cards.length}
             </p>
             <Deck
-              movies={cards.slice(index, index + 4).map((card) => ({ ...card, posterUrl: card.posterUrl ?? null }))}
+              movies={cards.slice(index, index + 4)}
               allowed={new Set(['left', 'right'])}
               labels={{ left: 'No', right: 'Yes' }}
               onAction={(_, direction) => void vote(direction === 'right')}
@@ -381,7 +381,7 @@ export default function MovieNightPage() {
                     <div className="absolute bottom-0 left-0 right-0 p-5">
                       <h2 className="text-4xl font-title font-bold leading-tight">{matched.title}</h2>
                       <p className="text-muted text-sm font-sans">
-                        {matched.year || ''} · {matched.genre}
+                        {[matched.year, matched.genre].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                   </div>

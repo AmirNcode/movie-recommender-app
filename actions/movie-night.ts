@@ -21,6 +21,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 import { getClientIp } from '@/lib/request-ip';
 import {isBillingEnabled} from '@/lib/stripe';
+import { toMovieCard } from '@/lib/movie-card';
 import { isPro } from '@/lib/billing';
 import {
   generateMovieNightCode,
@@ -44,16 +45,7 @@ const FREE_TIER_NIGHTS_PER_WEEK = 1;
 const CODE_INSERT_ATTEMPTS = 6;
 
 function mapCardRow(cache: CacheRow, rank: number): MovieNightCard {
-  return {
-    tmdbId: cache.tmdb_movie_id,
-    title: cache.title,
-    year: cache.year ?? 0,
-    director: cache.director ?? 'Unknown Director',
-    genre: cache.genre ?? 'Unknown Genre',
-    synopsis: cache.synopsis ?? '',
-    posterUrl: cache.poster_url ?? undefined,
-    rank,
-  };
+  return { ...toMovieCard(cache), rank };
 }
 
 /**

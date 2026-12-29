@@ -12,9 +12,9 @@ export function LogOut() {
       await Promise.race([flush(), new Promise((resolve) => setTimeout(resolve, 3000))]);
       const n = waitingCount();
       if (n && !confirm(n + (n === 1 ? " swipe isn't" : " swipes aren't") + ' saved. Log out anyway?')) return;
-      clear();
       const { error } = await createClient().auth.signOut();
       if (error) throw error;
+      clear();
       window.location.replace('/login');
     } catch {
       setError(true);

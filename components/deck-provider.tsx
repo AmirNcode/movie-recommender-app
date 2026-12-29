@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useOutbox } from '@/components/outbox-provider';
-import { addMovies, decide, dropSwipe, emptyDeck, undoLast, type DeckState } from '@/lib/deck-state';
+import { addMovies, changeElsewhere, decide, dropSwipe, emptyDeck, undoLast, type DeckState } from '@/lib/deck-state';
 import type { CardAction, MovieCard } from '@/types/cards';
 
 /** Asks for more when this few are left. */
@@ -16,7 +16,8 @@ type DeckValue = {
   /** Hands over the movies that came with the page. Null when they failed to load. */
   start: (movies: MovieCard[] | null) => void;
   /** Saves a swipe and takes the movie off the deck, wherever it was chosen. */
-  act: (movie: MovieCard, action: CardAction) => string;
+  act: (movie: MovieCard, action: CardAction, source?: 'swipe') => string;
+  forget: (movie: MovieCard) => void;
   undo: () => void;
   /** Reverses one swipe, whichever it was, without putting its movie back on top. */
   undoOne: (opId: string) => void;
@@ -38,7 +39,7 @@ export function useDeck(): DeckValue {
 
 /** Holds the deck above the screens, so that coming back shows the same card. */
 export function DeckProvider({ children }: { children: ReactNode }) {
-  const { act: save, undo: reverse, flush, pendingMovieIds } = useOutbox();
+  const { act: save, forget: forgetSaved, undo: reverse, flush, pendingMovieIds } = useOutbox();
   const [deck, setDeck] = useState<DeckState>(emptyDeck);
   const [genres, setGenres] = useState<number[] | null>(null);
   const [load, setLoad] = useState<'idle' | 'running' | 'done' | 'failed'>('idle');
@@ -89,13 +90,21 @@ export function DeckProvider({ children }: { children: ReactNode }) {
   );
 
   const act = useCallback(
-    (movie: MovieCard, action: CardAction) => {
+    (movie: MovieCard, action: CardAction, source?: 'swipe') => {
       const opId = save(movie.tmdbId, action);
-      update(decide(latest.current, movie, opId));
+      update(source === 'swipe' ? decide(latest.current, movie, opId) : changeElsewhere(latest.current, movie, opId));
       if (isOpen.current) fetchIfLow();
       return opId;
     },
     [fetchIfLow, save, update]
+  );
+
+  const forget = useCallback(
+    (movie: MovieCard) => {
+      forgetSaved(movie.tmdbId);
+      update(changeElsewhere(latest.current, movie, null));
+    },
+    [forgetSaved, update]
   );
 
   const undo = useCallback(() => {
@@ -125,6 +134,7 @@ export function DeckProvider({ children }: { children: ReactNode }) {
       status: deck.movies.length > 0 ? 'ready' : whenEmpty[load],
       start,
       act,
+      forget,
       undo,
       undoOne,
       canUndo: deck.history.length > 0,
@@ -132,7 +142,7 @@ export function DeckProvider({ children }: { children: ReactNode }) {
       genres,
       setGenres,
     };
-  }, [act, deck, genres, load, reload, start, undo, undoOne]);
+  }, [act, forget, deck, genres, load, reload, start, undo, undoOne]);
 
   return <DeckContext.Provider value={value}>{children}</DeckContext.Provider>;
 }

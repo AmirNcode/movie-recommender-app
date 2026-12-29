@@ -69,4 +69,6 @@ test('lists, ratings, removal and server search', async ({ page }) => {
   await expect(page).toHaveURL('/movie/800000');
   await page.goBack();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(scroll);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Swipe' }).click();
+  await expect(button('Undo')).toBeDisabled();
 });

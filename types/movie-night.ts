@@ -1,13 +1,13 @@
 /**
  * Shared types for Movie Night (S6) — the two-user match mode.
  */
-import type { MovieCandidate } from '@/types/movie';
+import type { MovieCard } from '@/types/cards';
 
 /** Lifecycle of a movie night. */
 export type MovieNightStatus = 'waiting' | 'active' | 'matched' | 'expired';
 
 /** One card in the shared deck: movie metadata plus its shared rank. */
-export type MovieNightCard = MovieCandidate & { rank: number };
+export type MovieNightCard = MovieCard & { rank: number };
 
 /** A newly created or joined night's identifiers. */
 export type MovieNightHandle = {

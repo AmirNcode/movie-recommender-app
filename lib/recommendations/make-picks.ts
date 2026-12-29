@@ -95,9 +95,7 @@ async function pickMovies(
   if (picks.length < PICKS_PER_DAY) {
     const skip = new Set([...recent, ...picks.map((pick) => pick.tmdbId)]);
     const popular = await popularMovies(admin, userId, skip);
-    picks.push(
-      ...popular.slice(0, PICKS_PER_DAY - picks.length).map((tmdbId) => ({ tmdbId, reason: FILLER_REASON }))
-    );
+    picks.push(...popular.slice(0, PICKS_PER_DAY - picks.length).map((tmdbId) => ({ tmdbId, reason: FILLER_REASON })));
   }
   return { picks, usage };
 }
@@ -166,13 +164,21 @@ async function popularMovies(admin: Admin, userId: string, skip: Set<number>): P
   ]);
   const ids = [...new Set([...must(deck), ...must(pool)].map((row) => row.tmdb_movie_id))];
 
-  // Read in full rather than by id: 600 ids do not fit in a request address.
-  const [states, saved] = await Promise.all([
-    admin.from('swipe_states').select('tmdb_movie_id').eq('user_id', userId).order('updated_at', { ascending: false }),
-    admin.from('watchlists').select('tmdb_movie_id').eq('user_id', userId).order('created_at', { ascending: false }),
-  ]);
-  const known = new Set([...must(states), ...must(saved)].map((row) => row.tmdb_movie_id));
-  return ids.filter((id) => !known.has(id) && !skip.has(id)).slice(0, PICKS_PER_DAY);
+  // Bound each request by candidates, not by the person's lifetime history.
+  // Small batches fit in the URL and stay below the database response cap.
+  const result: number[] = [];
+  const batchSize = 100;
+  for (let offset = 0; offset < ids.length && result.length < PICKS_PER_DAY; offset += batchSize) {
+    const batch = ids.slice(offset, offset + batchSize).filter((id) => !skip.has(id));
+    if (!batch.length) continue;
+    const [states, saved] = await Promise.all([
+      admin.from('swipe_states').select('tmdb_movie_id').eq('user_id', userId).in('tmdb_movie_id', batch),
+      admin.from('watchlists').select('tmdb_movie_id').eq('user_id', userId).in('tmdb_movie_id', batch),
+    ]);
+    const known = new Set([...must(states), ...must(saved)].map((row) => row.tmdb_movie_id));
+    result.push(...batch.filter((id) => !known.has(id)));
+  }
+  return result.slice(0, PICKS_PER_DAY);
 }
 
 async function rankInTime(rank: Rank, prompt: string, timeoutMs: number): Promise<RankResult | null> {

@@ -260,3 +260,21 @@ it('fails, rather than taking a failed read for no taste at all', async () => {
   });
   await expect(buildTasteProfile(user.id, { from: () => query } as never)).rejects.toThrow('timeout');
 });
+
+it('keeps older decisions out of popular picks even past a thousand rows', async () => {
+  await act('not_interested', [900001]);
+  await admin
+    .from('swipe_states')
+    .insert(
+      Array.from({ length: 1001 }, (_, i) => ({
+        user_id: user.id,
+        tmdb_movie_id: 700000 + i,
+        latest_action: 'not_interested' as const,
+      }))
+    )
+    .throwOnError();
+  await saveUnknown(5);
+  const picks = ids(await makePicks(user.id, TODAY));
+  expect(picks).toHaveLength(5);
+  expect(picks).not.toContain(900001);
+});

@@ -20,7 +20,7 @@ The Playwright performance test runs the production build in Chromium at 390 × 
 | Existing picks | under 2,500 ms | 2,229 ms |
 | Making picks | usually under 10,000 ms | 2,392 ms, local fallback only |
 
-A second browser sample recorded 2,639 ms to the first card, 23/11/7/7/7 ms for subsequent cards, 2,232 ms for existing picks and 2,685 ms for a new local set. Both first-card measurements missed the target.
+A second browser sample recorded 2,639 ms to the first card, 23/11/7/7/7 ms for subsequent cards, 2,232 ms for existing picks and 2,685 ms for a new local set. After the review fixes, a third run took 2,520 ms for Swipe, 6–13 ms for subsequent cards, 2,234 ms for existing picks and 2,408 ms for a new local set. All three first-card measurements missed the target.
 
 The initial runner-polled sample gave 2,530 ms for Swipe, 2,555 ms for existing picks and 2,556 ms to make a set. The table uses browser frame timestamps to avoid test-runner polling delay. Repeat on real phones before drawing conclusions about the targets.
 

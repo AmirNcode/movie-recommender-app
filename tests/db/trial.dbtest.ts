@@ -19,3 +19,26 @@ it('rejects invalid trials and preserves previous choices on import and retry', 
     expect(await importTrial(client, rows)).toEqual({ ok: true, data: { imported, total: 3 } });
   expect((await client.from('swipe_events').select('action')).data).toHaveLength(3);
 });
+
+it('continues past an unavailable trial title but retries a transient failure', async () => {
+  const { client } = await createTestUser();
+  const swipes = [278, 155].map((tmdbId) => ({ tmdbId, opId: crypto.randomUUID(), action: 'loved' as const }));
+  // Simulate a cache eviction without deleting a shared seed row.
+  const original = client.rpc.bind(client);
+  function withFailure(message: string) {
+    let first = true;
+    const rpc = (...args: Parameters<typeof original>) => {
+      if (first) {
+        first = false;
+        return Promise.resolve({ data: null, error: { message } });
+      }
+      return original(...args);
+    };
+    return { rpc, from: client.from.bind(client) } as unknown as typeof client;
+  }
+  expect((await importTrial(withFailure('timeout'), swipes)).ok).toBe(false);
+  expect(await importTrial(withFailure('unknown_movie'), swipes)).toEqual({
+    ok: true,
+    data: { imported: 1, total: 1, unavailable: 1 },
+  });
+});
