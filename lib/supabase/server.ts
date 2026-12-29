@@ -3,6 +3,8 @@ import { cookies } from 'next/headers'
 import type { Database } from '@/types/supabase'
 
 export async function createClient() {
+  // Signed-in pages depend on the request. Stop prerendering before reading runtime credentials.
+  const cookieStore = await cookies()
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const publishableKey =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
@@ -13,7 +15,6 @@ export async function createClient() {
     throw new Error('Missing Supabase public environment variables')
   }
 
-  const cookieStore = await cookies()
   return createServerClient<Database>(
     url,
     publishableKey,
