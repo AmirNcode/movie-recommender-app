@@ -159,6 +159,8 @@ declare
   v_saved public.watchlists;
   v_movie record;
   v_queue_id uuid;
+  v_listed_id uuid;
+  v_event_id uuid;
   v_reason text;
   v_source text;
 begin
@@ -172,15 +174,16 @@ begin
     raise exception 'invalid_action';
   end if;
 
-  -- One write at a time per person and movie. Released at end of transaction.
-  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text || ':' || p_tmdb_movie_id, 0));
-
-  if exists (
-    select 1 from public.swipe_events
-    where user_id = v_user_id and client_op_id = p_op_id
-  ) then
+  -- Waits here if the same write, or its undo, is being handled right now.
+  insert into public.finished_card_ops (user_id, op_id)
+  values (v_user_id, p_op_id)
+  on conflict do nothing;
+  if not found then
     return 'duplicate';
   end if;
+
+  -- One write at a time per person and movie. Released at end of transaction.
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text || ':' || p_tmdb_movie_id, 0));
 
   select * into v_state from public.swipe_states
   where user_id = v_user_id and tmdb_movie_id = p_tmdb_movie_id;
@@ -247,7 +250,8 @@ begin
     -- Not now(), which is when the transaction began: it may have waited for
     -- the lock, and undo compares these times to tell which write is newer.
     clock_timestamp()
-  );
+  )
+  returning id into v_event_id;
 
   if p_action in ('disliked', 'watched', 'loved')
     or v_state.id is null
@@ -273,6 +277,13 @@ begin
     delete from public.watchlists
     where user_id = v_user_id and tmdb_movie_id = p_tmdb_movie_id;
   end if;
+
+  -- The list row this write leaves. Undo touches no other.
+  select id into v_listed_id from public.watchlists
+  where user_id = v_user_id and tmdb_movie_id = p_tmdb_movie_id;
+  update public.swipe_events
+  set undo_snapshot = undo_snapshot || jsonb_build_object('listed_id', v_listed_id)
+  where id = v_event_id;
 
   return 'recorded';
 end;

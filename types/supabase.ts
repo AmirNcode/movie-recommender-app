@@ -62,6 +62,24 @@ export type Database = {
           },
         ]
       }
+      finished_card_ops: {
+        Row: {
+          finished_at: string
+          op_id: string
+          user_id: string
+        }
+        Insert: {
+          finished_at?: string
+          op_id: string
+          user_id: string
+        }
+        Update: {
+          finished_at?: string
+          op_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       movie_night_cards: {
         Row: {
           night_id: string
@@ -614,7 +632,10 @@ export type Database = {
         }
         Returns: number
       }
-      forget_movie: { Args: { p_tmdb_movie_id: number }; Returns: undefined }
+      forget_movie: {
+        Args: { p_op_id: string; p_tmdb_movie_id: number }
+        Returns: string
+      }
       get_library: {
         Args: {
           p_before_at?: string

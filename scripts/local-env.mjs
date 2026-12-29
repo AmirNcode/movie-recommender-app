@@ -29,6 +29,9 @@ const FORCED = {
   NEXT_PUBLIC_SENTRY_DSN: '',
   BILLING_ENABLED: 'false',
   RECS_ENGINE: 'closest',
+  // A build keeps the database address it was made with. Local builds have a
+  // folder of their own, so `start:local` can never serve a live one.
+  NEXT_DIST_DIR: '.next-local',
 };
 
 /**

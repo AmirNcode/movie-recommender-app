@@ -199,11 +199,17 @@ export function createOutbox({ userId, storage, send, setTimer, exclusive = (run
   }
 
   function pump(): Promise<void> {
-    running ??= exclusive(sendAll).finally(() => {
-      running = null;
-      // Something may have been added just as the last batch finished.
-      if (!paused && list().length > 0) void pump();
-    });
+    running ??= exclusive(sendAll)
+      .catch(() => {
+        // Not expected, but trying again at once would never end.
+        fail();
+        changed();
+      })
+      .finally(() => {
+        running = null;
+        // Something may have been added just as the last batch finished.
+        if (!paused && list().length > 0) void pump();
+      });
     return running;
   }
 

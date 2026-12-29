@@ -37,6 +37,11 @@ describe('loadLocalEnv', () => {
     return path;
   }
 
+  it('keeps local builds apart, so that a live build is never served to a test', () => {
+    const file = envFile('NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321\nNEXT_DIST_DIR=.next');
+    expect(loadLocalEnv(file).NEXT_DIST_DIR).toBe('.next-local');
+  });
+
   it('returns the values in the file', () => {
     const env = loadLocalEnv(envFile('NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321\nTMDB_API_KEY="abc"\n'));
     expect(env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');

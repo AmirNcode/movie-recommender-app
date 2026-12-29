@@ -99,7 +99,8 @@ export async function getActiveQueueForUser(userId: string, limit = DELIVER_BATC
     .order('queue_rank', { ascending: true })
     .limit(limit);
 
-  if (error || !data) return [];
+  // Not an empty list: that would tell someone they are out of movies.
+  if (error) throw new Error(`Could not read the deck: ${error.message}`);
 
   return data
     .map((row: QueueRowWithMovie) => {

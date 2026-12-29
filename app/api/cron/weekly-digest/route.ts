@@ -62,7 +62,13 @@ async function processInChunks(
 
   for (let i = 0; i < profiles.length; i += SEND_CONCURRENCY) {
     const slice = profiles.slice(i, i + SEND_CONCURRENCY);
-    const results = await Promise.all(slice.map((profile) => sendDigestToUser(admin, profile)));
+    const results = await Promise.all(slice.map((profile) =>
+        // One person's failure must not stop everyone else's email.
+        sendDigestToUser(admin, profile).catch((error): 'failed' => {
+          logger.warn('DIGEST_FAILED', { userId: profile.id, error: String(error) });
+          return 'failed';
+        })
+      ));
     for (const outcome of results) counts[outcome] += 1;
   }
 

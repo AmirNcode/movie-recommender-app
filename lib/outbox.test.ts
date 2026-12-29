@@ -119,6 +119,36 @@ describe('sending', () => {
   });
 });
 
+describe('when something unexpected goes wrong', () => {
+  const setUpBroken = (deps: Partial<Parameters<typeof createOutbox>[0]>) => {
+    const send = vi.fn(async (ops: OutboxOp[]) => allDone(ops));
+    const setTimer = vi.fn();
+    return { outbox: createOutbox({ userId: 'anna', storage: null, send, setTimer, ...deps }), setTimer };
+  };
+
+  it('waits before trying again when the lock is refused', async () => {
+    const exclusive = vi.fn(() => Promise.reject(new Error('no lock')));
+    const { outbox, setTimer } = setUpBroken({ exclusive });
+    outbox.add(act(1));
+    await outbox.flush();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(exclusive.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(setTimer).toHaveBeenCalled();
+    expect(outbox.getState().waiting).toBe(1);
+  });
+
+  it('waits before trying again when the answer makes no sense', async () => {
+    const send = vi.fn(async () => ({ kind: 'ok' }) as SendResult);
+    const { outbox, setTimer } = setUpBroken({ send });
+    outbox.add(act(1));
+    await outbox.flush();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(send.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(setTimer).toHaveBeenCalled();
+    expect(outbox.getState().waiting).toBe(1);
+  });
+});
+
 describe('undo', () => {
   it('forgets a swipe that was never sent', async () => {
     const { outbox, sent, ids, settle } = setUp();

@@ -177,7 +177,7 @@ describe('forget_movie', () => {
     const movie = nextMovie++;
     await record(movie, 'loved');
     await record(movie, 'want_to_watch');
-    const { error } = await user.client.rpc('forget_movie', { p_tmdb_movie_id: movie });
+    const { error } = await user.client.rpc('forget_movie', { p_op_id: randomUUID(), p_tmdb_movie_id: movie });
     expect(error).toBeNull();
     const after = await rows(movie);
     expect(after.state).toEqual([]);
@@ -189,10 +189,73 @@ describe('forget_movie', () => {
     await record(movie, 'watched');
     const op = randomUUID();
     await record(movie, 'loved', op);
-    await user.client.rpc('forget_movie', { p_tmdb_movie_id: movie });
+    await user.client.rpc('forget_movie', { p_op_id: randomUUID(), p_tmdb_movie_id: movie });
     expect((await undo(op)).data).toBe('superseded');
     expect((await rows(movie)).state).toEqual([]);
   });
+});
+
+describe('a write sent again after its answer was lost', () => {
+  const forget = (movie: number, op: string) => user.client.rpc('forget_movie', { p_op_id: op, p_tmdb_movie_id: movie });
+
+  it('does not forget a rating that was given since', async () => {
+    const movie = nextMovie++;
+    await record(movie, 'disliked');
+    const [forgetting, rating] = [randomUUID(), randomUUID()];
+    expect((await forget(movie, forgetting)).data).toBe('forgotten');
+    await record(movie, 'loved', rating);
+    const before = await rows(movie);
+    expect((await forget(movie, forgetting)).data).toBe('duplicate');
+    expect((await record(movie, 'loved', rating)).data).toBe('duplicate');
+    expect(await rows(movie)).toEqual(before);
+    expect(before.state).toMatchObject([{ latest_action: 'loved' }]);
+  });
+
+  it('does not bring back an undone swipe', async () => {
+    const movie = nextMovie++;
+    const op = randomUUID();
+    await record(movie, 'want_to_watch', op);
+    await undo(op);
+    expect((await record(movie, 'want_to_watch', op)).data).toBe('duplicate');
+    expect(await rows(movie)).toEqual({ state: [], saved: [], events: [], queue: [] });
+  });
+
+  it('does not save a swipe that arrives after its undo', async () => {
+    const movie = nextMovie++;
+    const op = randomUUID();
+    expect((await undo(op)).data).toBe('not_found');
+    expect((await record(movie, 'loved', op)).data).toBe('duplicate');
+    expect((await rows(movie)).events).toEqual([]);
+  });
+
+  it('ends without the swipe when it and its undo run at the same time', async () => {
+    for (let i = 0; i < 8; i++) {
+      const movie = nextMovie++;
+      const op = randomUUID();
+      await Promise.all([record(movie, 'loved', op), undo(op)]);
+      expect(await rows(movie)).toMatchObject({ state: [], events: [] });
+    }
+  });
+
+  it('remembers ids for each person apart', async () => {
+    const movie = nextMovie++;
+    const op = randomUUID();
+    const other = await createTestUser();
+    await undo(op, other.client);
+    expect((await record(movie, 'loved', op)).data).toBe('recorded');
+    expect((await user.client.from('finished_card_ops').select('user_id').neq('user_id', user.id)).data).toEqual([]);
+  });
+});
+
+it('leaves a movie on the list that something else added after the swipe', async () => {
+  const movie = nextMovie++;
+  const op = randomUUID();
+  await record(movie, 'loved', op);
+  await insert('watchlists', { tmdb_movie_id: movie, movie_title: 'From a movie night', source: 'recommendation' });
+  expect((await undo(op)).data).toBe('undone');
+  const after = await rows(movie);
+  expect(after.state).toEqual([]);
+  expect(after.saved).toMatchObject([{ movie_title: 'From a movie night' }]);
 });
 
 it("keeps one person out of another's swipes", async () => {
@@ -202,7 +265,7 @@ it("keeps one person out of another's swipes", async () => {
 
   const other = await createTestUser();
   expect((await undo(op, other.client)).data).toBe('not_found');
-  await other.client.rpc('forget_movie', { p_tmdb_movie_id: movie });
+  await other.client.rpc('forget_movie', { p_op_id: randomUUID(), p_tmdb_movie_id: movie });
   expect((await other.client.from('swipe_events').select('id').eq('client_op_id', op)).data).toEqual([]);
   expect((await rows(movie)).state).toMatchObject([{ latest_action: 'loved' }]);
 });
@@ -215,7 +278,7 @@ it('refuses a visitor who is not signed in', async () => {
   const denied = { code: '42501' };
   expect((await record(nextMovie, 'loved', randomUUID(), visitor)).error).toMatchObject(denied);
   expect((await undo(randomUUID(), visitor)).error).toMatchObject(denied);
-  expect((await visitor.rpc('forget_movie', { p_tmdb_movie_id: nextMovie })).error).toMatchObject(denied);
+  expect((await visitor.rpc('forget_movie', { p_op_id: randomUUID(), p_tmdb_movie_id: nextMovie })).error).toMatchObject(denied);
 });
 
 it('leaves the function the live app uses working', async () => {

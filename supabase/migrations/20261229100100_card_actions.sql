@@ -10,11 +10,35 @@ alter table public.swipe_events
 comment on column public.swipe_events.client_op_id is
   'The id the browser gave this write, so a retry cannot count twice.';
 comment on column public.swipe_events.undo_snapshot is
-  'What undo puts back: the earlier swipe_states row (state) and watchlists row (saved), each whole or null, and the deck card this write used up (queue_id).';
+  'What undo puts back: the earlier swipe_states row (state) and watchlists row (saved), each whole or null, the deck card this write used up (queue_id), and the watchlists row it left (listed_id).';
 
 create unique index if not exists swipe_events_user_op_idx
   on public.swipe_events (user_id, client_op_id)
   where client_op_id is not null;
+
+-- ── finished_card_ops ────────────────────────────────────────────────────────
+-- Every write that is done with, by the id the browser gave it. A browser that
+-- got no answer sends again, perhaps after newer choices and perhaps after an
+-- undo deleted the event, so the events alone cannot tell what was handled.
+create table if not exists public.finished_card_ops (
+  user_id uuid not null references auth.users on delete cascade,
+  op_id uuid not null,
+  finished_at timestamptz not null default now(),
+  primary key (user_id, op_id)
+);
+
+alter table public.finished_card_ops enable row level security;
+
+create policy "Users can read own finished ops"
+  on public.finished_card_ops for select to authenticated
+  using ((select auth.uid()) = user_id);
+create policy "Users can add own finished ops"
+  on public.finished_card_ops for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+
+revoke all on public.finished_card_ops from anon, authenticated;
+grant select, insert on public.finished_card_ops to authenticated;
+grant all on public.finished_card_ops to service_role;
 
 -- ── record_card_action ───────────────────────────────────────────────────────
 -- A rating is replaced only by another rating. Any rating, and not_interested,
@@ -34,6 +58,8 @@ declare
   v_saved public.watchlists;
   v_movie record;
   v_queue_id uuid;
+  v_listed_id uuid;
+  v_event_id uuid;
 begin
   if v_user_id is null then
     raise exception 'Unauthorized';
@@ -45,15 +71,16 @@ begin
     raise exception 'invalid_action';
   end if;
 
-  -- One write at a time per person and movie. Released at end of transaction.
-  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text || ':' || p_tmdb_movie_id, 0));
-
-  if exists (
-    select 1 from public.swipe_events
-    where user_id = v_user_id and client_op_id = p_op_id
-  ) then
+  -- Waits here if the same write, or its undo, is being handled right now.
+  insert into public.finished_card_ops (user_id, op_id)
+  values (v_user_id, p_op_id)
+  on conflict do nothing;
+  if not found then
     return 'duplicate';
   end if;
+
+  -- One write at a time per person and movie. Released at end of transaction.
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text || ':' || p_tmdb_movie_id, 0));
 
   select * into v_state from public.swipe_states
   where user_id = v_user_id and tmdb_movie_id = p_tmdb_movie_id;
@@ -114,7 +141,8 @@ begin
     -- Not now(), which is when the transaction began: it may have waited for
     -- the lock, and undo compares these times to tell which write is newer.
     clock_timestamp()
-  );
+  )
+  returning id into v_event_id;
 
   if p_action in ('disliked', 'watched', 'loved')
     or v_state.id is null
@@ -141,6 +169,13 @@ begin
     where user_id = v_user_id and tmdb_movie_id = p_tmdb_movie_id;
   end if;
 
+  -- The list row this write leaves. Undo touches no other.
+  select id into v_listed_id from public.watchlists
+  where user_id = v_user_id and tmdb_movie_id = p_tmdb_movie_id;
+  update public.swipe_events
+  set undo_snapshot = undo_snapshot || jsonb_build_object('listed_id', v_listed_id)
+  where id = v_event_id;
+
   return 'recorded';
 end;
 $$;
@@ -158,10 +193,21 @@ declare
   v_user_id uuid := auth.uid();
   v_movie_id integer;
   v_event public.swipe_events;
+  v_listed_id uuid;
 begin
   if v_user_id is null then
     raise exception 'Unauthorized';
   end if;
+
+  if p_op_id is null then
+    raise exception 'invalid_input';
+  end if;
+
+  -- If the write has not arrived yet, this turns it away when it does. If it is
+  -- being handled right now, this waits for it.
+  insert into public.finished_card_ops (user_id, op_id)
+  values (v_user_id, p_op_id)
+  on conflict do nothing;
 
   select tmdb_movie_id into v_movie_id from public.swipe_events
   where user_id = v_user_id and client_op_id = p_op_id;
@@ -193,10 +239,16 @@ begin
     select * from jsonb_populate_record(null::public.swipe_states, v_event.undo_snapshot -> 'state');
   end if;
 
-  delete from public.watchlists where user_id = v_user_id and tmdb_movie_id = v_movie_id;
-  if jsonb_typeof(v_event.undo_snapshot -> 'saved') = 'object' then
-    insert into public.watchlists
-    select * from jsonb_populate_record(null::public.watchlists, v_event.undo_snapshot -> 'saved');
+  -- Something else may have changed the list since, such as a movie night.
+  -- Then the list stays as it is.
+  select id into v_listed_id from public.watchlists
+  where user_id = v_user_id and tmdb_movie_id = v_movie_id;
+  if v_listed_id is not distinct from (v_event.undo_snapshot ->> 'listed_id')::uuid then
+    delete from public.watchlists where id = v_listed_id;
+    if jsonb_typeof(v_event.undo_snapshot -> 'saved') = 'object' then
+      insert into public.watchlists
+      select * from jsonb_populate_record(null::public.watchlists, v_event.undo_snapshot -> 'saved');
+    end if;
   end if;
 
   update public.user_movie_queue q
@@ -225,7 +277,8 @@ $$;
 -- ── forget_movie ─────────────────────────────────────────────────────────────
 -- Forgets a rating, so the movie can come up again. Leaves the watchlist alone.
 -- Earlier writes can no longer be undone, or undo would bring back the rating.
-create or replace function public.forget_movie(p_tmdb_movie_id integer) returns void
+-- Returns 'forgotten' or 'duplicate'.
+create or replace function public.forget_movie(p_op_id uuid, p_tmdb_movie_id integer) returns text
 language plpgsql
 security invoker
 set search_path = ''
@@ -236,6 +289,16 @@ begin
   if v_user_id is null then
     raise exception 'Unauthorized';
   end if;
+  if p_op_id is null or p_tmdb_movie_id is null then
+    raise exception 'invalid_input';
+  end if;
+
+  insert into public.finished_card_ops (user_id, op_id)
+  values (v_user_id, p_op_id)
+  on conflict do nothing;
+  if not found then
+    return 'duplicate';
+  end if;
 
   perform pg_advisory_xact_lock(hashtextextended(v_user_id::text || ':' || p_tmdb_movie_id, 0));
 
@@ -245,13 +308,15 @@ begin
   update public.swipe_events
   set undo_snapshot = null
   where user_id = v_user_id and tmdb_movie_id = p_tmdb_movie_id and undo_snapshot is not null;
+
+  return 'forgotten';
 end;
 $$;
 
 revoke all on function public.record_card_action(uuid, integer, public.swipe_action)
   from public, anon, authenticated, service_role;
 revoke all on function public.undo_card_action(uuid) from public, anon, authenticated, service_role;
-revoke all on function public.forget_movie(integer) from public, anon, authenticated, service_role;
+revoke all on function public.forget_movie(uuid, integer) from public, anon, authenticated, service_role;
 grant execute on function public.record_card_action(uuid, integer, public.swipe_action) to authenticated;
 grant execute on function public.undo_card_action(uuid) to authenticated;
-grant execute on function public.forget_movie(integer) to authenticated;
+grant execute on function public.forget_movie(uuid, integer) to authenticated;

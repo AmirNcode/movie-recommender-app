@@ -10,6 +10,8 @@ import { getCachedMoviesByIds } from '@/lib/movie-queue';
 import { sanitiseForPrompt } from '@/lib/sanitise';
 import type { Database } from '@/types/supabase';
 
+const RATINGS = ['loved', 'watched', 'disliked'] as const;
+
 /** Minimal movie metadata used to describe the user's taste to the model. */
 export type TasteEntry = {
   tmdbId: number;
@@ -83,13 +85,21 @@ export async function buildTasteProfile(
 ): Promise<TasteProfile> {
   const supabase = client ?? (await createClient());
 
-  const [{ data: states }, { data: saved }] = await Promise.all([
-    supabase
+  const newestStates = (kind: 'rated' | 'other') => {
+    const states = supabase
       .from('swipe_states')
       .select('tmdb_movie_id, latest_action, updated_at')
-      .eq('user_id', userId)
+      .eq('user_id', userId);
+    return (kind === 'rated' ? states.in('latest_action', RATINGS) : states.not('latest_action', 'in', `(${RATINGS})`))
       .order('updated_at', { ascending: false })
-      .limit(300),
+      .limit(kind === 'rated' ? 300 : 120);
+  };
+
+  // Ratings are read apart from the rest. Most swipes dismiss a movie, and
+  // enough of them would push out everything the person loved.
+  const [ratings, others, saved] = await Promise.all([
+    newestStates('rated'),
+    newestStates('other'),
     supabase
       .from('watchlists')
       .select('tmdb_movie_id, movie_title, movie_year, movie_director, movie_genre')
@@ -98,8 +108,14 @@ export async function buildTasteProfile(
       .limit(300),
   ]);
 
-  const stateRows = states ?? [];
-  const savedRows = saved ?? [];
+  // Someone whose movies could not be read is not someone without taste.
+  const error = ratings.error ?? others.error ?? saved.error;
+  if (error) throw new Error(`Could not read the taste profile: ${error.message}`);
+
+  const stateRows = [...(ratings.data ?? []), ...(others.data ?? [])].sort(
+    (a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)
+  );
+  const savedRows = saved.data ?? [];
   const ids = [...new Set([...stateRows, ...savedRows].map((row) => row.tmdb_movie_id))];
 
   const metadata = new Map<number, TasteEntry>();
@@ -164,7 +180,7 @@ export async function buildTasteProfile(
   // stateRows are ordered newest-first, so the partitions and seenTitles
   // are naturally most-recent-first before capping.
   for (const state of stateRows) {
-    if (['loved', 'watched', 'disliked'].includes(state.latest_action)) rated.add(state.tmdb_movie_id);
+    if (RATINGS.some((rating) => rating === state.latest_action)) rated.add(state.tmdb_movie_id);
     const entry = metadata.get(state.tmdb_movie_id);
     if (!entry) continue;
     seenTitles.push(sanitiseForPrompt(entry.title));

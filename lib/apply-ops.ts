@@ -40,8 +40,9 @@ function call(client: Client, op: OutboxOp) {
       return client.rpc('record_card_action', { p_op_id: op.id, p_tmdb_movie_id: op.tmdbId, p_action: op.action });
     case 'undo':
       // 'not_found' and 'superseded' are answers, not errors: nothing is left to do.
+      // An undo needs no id of its own: a second one finds nothing to reverse.
       return client.rpc('undo_card_action', { p_op_id: op.targetId });
     case 'forget':
-      return client.rpc('forget_movie', { p_tmdb_movie_id: op.tmdbId });
+      return client.rpc('forget_movie', { p_op_id: op.id, p_tmdb_movie_id: op.tmdbId });
   }
 }

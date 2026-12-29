@@ -214,7 +214,7 @@ describe('afterwards', () => {
     const first = await user.client.rpc('record_card_action', { p_op_id: op, p_tmdb_movie_id: a, p_action: 'want_to_watch' });
     expect(first.error).toBeNull();
     await act('watched', [b, c]);
-    expect((await user.client.rpc('forget_movie', { p_tmdb_movie_id: b })).error).toBeNull();
+    expect((await user.client.rpc('forget_movie', { p_op_id: randomUUID(), p_tmdb_movie_id: b })).error).toBeNull();
     const old = await admin.from('watchlists').insert({ user_id: user.id, tmdb_movie_id: d, movie_title: 'x' });
     expect(old.error).toBeNull();
 
@@ -239,4 +239,24 @@ it('builds taste from wanted and dismissed movies too, and counts a rated one on
   expect(taste(profile.loved)).toEqual([900005]);
   expect(taste(profile.wanted).sort()).toEqual([800001, 900010]);
   expect(taste(profile.notInterested)).toEqual([900015]);
+});
+
+it('keeps what they loved in view, however many movies they dismiss after', async () => {
+  await act('loved', [900005]);
+  const { error } = await admin.from('swipe_states').insert(
+    Array.from({ length: 320 }, (_, i) => ({ user_id: user.id, tmdb_movie_id: 700000 + i, latest_action: 'not_interested' as const }))
+  );
+  expect(error).toBeNull();
+  const profile = await buildTasteProfile(user.id, admin);
+  expect(profile.loved.map((entry) => entry.tmdbId)).toEqual([900005]);
+});
+
+it('fails, rather than taking a failed read for no taste at all', async () => {
+  const query: object = new Proxy(() => query, {
+    get: (_, key) =>
+      key === 'then'
+        ? (done: (value: unknown) => void) => done({ data: null, error: { message: 'timeout' } })
+        : () => query,
+  });
+  await expect(buildTasteProfile(user.id, { from: () => query } as never)).rejects.toThrow('timeout');
 });

@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { getPreferences } from '@/actions/preferences';
 import { SwipeLoading, SwipeScreen, type SwipeStart } from '@/components/swipe-screen';
+import { signedInWithin } from '@/lib/api';
 import { loadDeck } from '@/lib/deck';
 import { logger } from '@/lib/logger';
-import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Swipe | Filmmoo' };
 
@@ -24,11 +24,8 @@ async function loadStart(): Promise<SwipeStart> {
 
 async function loadMovies(): Promise<SwipeStart['movies']> {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    return user ? await loadDeck(user.id) : null;
+    const user = await signedInWithin('getQueuedMovies');
+    return user.ok ? await loadDeck(user.userId) : null;
   } catch (error) {
     logger.error('DECK_LOAD_FAILED', { error: String(error) });
     return null;

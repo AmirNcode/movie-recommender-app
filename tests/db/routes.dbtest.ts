@@ -1,4 +1,6 @@
+import { AuthApiError } from '@supabase/supabase-js';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { admin, createTestUser, deleteTestUsers } from './helpers';
 
 type User = Awaited<ReturnType<typeof createTestUser>>;
@@ -148,4 +150,23 @@ describe('GET /api/movies/:id/…', () => {
     expect((await trailer.GET(get('/'), at(movie))).status).toBe(401);
     expect((await providers.GET(get('/'), at(movie))).status).toBe(401);
   });
+});
+
+it('does not call someone signed out when the sign-in service fails', async () => {
+  for (const status of [0, 429, 503]) {
+    const error = new AuthApiError('Service unavailable', status, undefined);
+    request.client = { auth: { getUser: async () => ({ data: { user: null }, error }) } };
+    expect((await deck.GET()).status).toBe(500);
+  }
+  const error = new AuthApiError('Session not found', 403, 'session_not_found');
+  request.client = { auth: { getUser: async () => ({ data: { user: null }, error }) } };
+  expect((await deck.GET()).status).toBe(401);
+});
+
+it('opens the Swipe page within the same limit as its route', async () => {
+  const { default: SwipePage } = await import('@/app/(app)/swipe/page');
+  const open = async () => (await SwipePage().props.children.props.initial).movies;
+  expect(await open()).toHaveLength(20);
+  for (let i = 0; i < 30; i++) await checkRateLimit('127.0.0.1', 'getQueuedMovies', user.id);
+  expect(await open()).toBeNull();
 });
