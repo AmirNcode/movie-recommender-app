@@ -9,6 +9,59 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      daily_pick_sets: {
+        Row: {
+          pick_date: string
+          started_at: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          pick_date: string
+          started_at?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          pick_date?: string
+          started_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      daily_picks: {
+        Row: {
+          pick_date: string
+          position: number
+          reason: string
+          tmdb_movie_id: number
+          user_id: string
+        }
+        Insert: {
+          pick_date: string
+          position: number
+          reason: string
+          tmdb_movie_id: number
+          user_id: string
+        }
+        Update: {
+          pick_date?: string
+          position?: number
+          reason?: string
+          tmdb_movie_id?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_picks_user_id_pick_date_fkey"
+            columns: ["user_id", "pick_date"]
+            isOneToOne: false
+            referencedRelation: "daily_pick_sets"
+            referencedColumns: ["user_id", "pick_date"]
+          },
+        ]
+      }
       movie_night_cards: {
         Row: {
           night_id: string
@@ -533,6 +586,10 @@ export type Database = {
         }
         Returns: Json
       }
+      claim_daily_pick_set: {
+        Args: { p_date: string; p_user_id: string }
+        Returns: string
+      }
       enqueue_user_movies: {
         Args: { p_movies: Json; p_user_id: string }
         Returns: number
@@ -623,9 +680,17 @@ export type Database = {
         }
         Returns: boolean
       }
+      release_daily_pick_set: {
+        Args: { p_date: string; p_user_id: string }
+        Returns: undefined
+      }
       resolve_movie_night: {
         Args: { p_night_id: string; p_tmdb_id: number }
         Returns: number
+      }
+      save_daily_picks: {
+        Args: { p_date: string; p_picks: Json; p_user_id: string }
+        Returns: boolean
       }
       undo_card_action: { Args: { p_op_id: string }; Returns: string }
     }
