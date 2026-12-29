@@ -558,6 +558,34 @@ export type Database = {
         Returns: number
       }
       forget_movie: { Args: { p_tmdb_movie_id: number }; Returns: undefined }
+      get_library: {
+        Args: {
+          p_before_at?: string
+          p_before_id?: number
+          p_limit?: number
+          p_list: string
+          p_search?: string
+        }
+        Returns: {
+          director: string
+          genre: string
+          poster_url: string
+          rating: Database["public"]["Enums"]["swipe_action"]
+          sort_at: string
+          synopsis: string
+          title: string
+          tmdb_movie_id: number
+          year: number
+        }[]
+      }
+      get_library_counts: {
+        Args: never
+        Returns: {
+          loved: number
+          seen: number
+          want: number
+        }[]
+      }
       match_candidates: {
         Args: { p_count?: number; p_query: string; p_user_id: string }
         Returns: {
