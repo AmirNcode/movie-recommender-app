@@ -6,10 +6,9 @@
 
 import { GoogleGenAI, Type } from '@google/genai';
 import { headers } from 'next/headers';
-import type { SwipeAction, Recommendation, WatchProvider, WatchProviderCountryData, WatchProviderData } from '@/types/movie';
+import type { SwipeAction, Recommendation, WatchProviderData } from '@/types/movie';
 import type { MovieDetail } from '@/types/library';
 import type { ActionResult } from '@/types/actions';
-import type { Json } from '@/types/supabase';
 import { isValidRecommendation } from '@/types/movie';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { sanitiseForPrompt } from '@/lib/sanitise';
@@ -25,16 +24,14 @@ import {
   toVectorLiteral,
 } from '@/lib/embeddings';
 import { assertServerEnv } from '@/lib/env';
-import { buildPosterUrl, fetchTrailerKey, fetchWatchProviders, pickBestTmdbMatch } from '@/lib/tmdb';
+import { countryFrom, loadProviders, loadTrailer } from '@/lib/movie-extras';
+import { buildPosterUrl, pickBestTmdbMatch } from '@/lib/tmdb';
 import { getClientIp } from '@/lib/request-ip';
-import { withAffiliateParams } from '@/lib/affiliate';
 import { isPro } from '@/lib/billing';
 
 // Throws on first server-side import at runtime if required env is missing.
 assertServerEnv();
 
-
-const WATCH_PROVIDER_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 // D3 default: 3 free recommendations/day. Pro users bypass the quota (S14).
 const FREE_TIER_DAILY_RECOMMENDATION_QUOTA = 3;
@@ -43,56 +40,6 @@ function startOfUtcDayIso(): string {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
 }
-
-function parseCountryFromAcceptLanguage(value: string | null): string {
-  const fallback = 'US';
-  if (!value) return fallback;
-
-  for (const part of value.split(',')) {
-    const tag = part.trim().split(';')[0];
-    const region = tag?.split('-')[1];
-    if (region && /^[A-Za-z]{2}$/.test(region)) return region.toUpperCase();
-  }
-
-  return fallback;
-}
-
-function isWatchProvider(value: unknown): value is WatchProvider {
-  if (typeof value !== 'object' || value === null) return false;
-  const item = value as Record<string, unknown>;
-  return (
-    typeof item.provider_id === 'number' &&
-    typeof item.provider_name === 'string' &&
-    (typeof item.logo_path === 'string' || item.logo_path === null)
-  );
-}
-
-function providerList(value: unknown): WatchProvider[] {
-  return Array.isArray(value) ? value.filter(isWatchProvider) : [];
-}
-
-function countryDataFromResults(results: Json | null, country: string): WatchProviderData | null {
-  if (typeof results !== 'object' || results === null || Array.isArray(results)) return null;
-  const countryEntry = (results as Record<string, unknown>)[country];
-  if (typeof countryEntry !== 'object' || countryEntry === null || Array.isArray(countryEntry)) {
-    return {
-      country,
-      stream: [],
-      rent: [],
-      buy: [],
-    };
-  }
-
-  const data = countryEntry as WatchProviderCountryData;
-  return {
-    country,
-    link: typeof data.link === 'string' ? withAffiliateParams(data.link) : undefined,
-    stream: providerList(data.flatrate),
-    rent: providerList(data.rent),
-    buy: providerList(data.buy),
-  };
-}
-
 
 /**
  * Stores a swipe action in the database against the authenticated user.
@@ -264,78 +211,15 @@ export async function getWatchProviders(tmdbId: number): Promise<ActionResult<Wa
   }
 
   try {
-    const country = parseCountryFromAcceptLanguage((await headers()).get('accept-language'));
-    const admin = createAdminClient();
-    const apiKey = process.env.TMDB_API_KEY;
-
-    if (!admin || !apiKey) {
-      logger.error('WATCH_PROVIDERS_UNCONFIGURED', { hasAdmin: Boolean(admin), hasApiKey: Boolean(apiKey) });
-      return { ok: false, code: 'load_failed', message: 'Failed to load streaming providers.' };
-    }
-
-    const { data: cachedRow, error: cacheError } = await admin
-      .from('movies_cache')
-      .select('watch_providers, watch_providers_fetched_at')
-      .eq('tmdb_movie_id', tmdbId)
-      .maybeSingle();
-
-    if (cacheError) {
-      logger.warn('WATCH_PROVIDERS_CACHE_READ_FAILED', { tmdbId, error: cacheError.message });
-    }
-
-    const fetchedAt = cachedRow?.watch_providers_fetched_at
-      ? new Date(cachedRow.watch_providers_fetched_at).getTime()
-      : 0;
-    const isFresh = fetchedAt > 0 && Date.now() - fetchedAt < WATCH_PROVIDER_CACHE_TTL_MS;
-
-    if (cachedRow?.watch_providers && isFresh) {
-      logger.warn('WATCH_PROVIDERS_CACHE_HIT', { tmdbId, country });
-      return { ok: true, data: countryDataFromResults(cachedRow.watch_providers, country) };
-    }
-
-    const fetched = await fetchWatchProviders(apiKey, tmdbId);
-    if (fetched) {
-      const now = new Date().toISOString();
-      const { error: updateError } = await admin
-        .from('movies_cache')
-        .update({
-          watch_providers: fetched,
-          watch_providers_fetched_at: now,
-          updated_at: now,
-        })
-        .eq('tmdb_movie_id', tmdbId);
-
-      if (updateError) {
-        logger.warn('WATCH_PROVIDERS_CACHE_WRITE_FAILED', { tmdbId, error: updateError.message });
-      } else {
-        logger.warn('WATCH_PROVIDERS_FETCHED', { tmdbId, country });
-      }
-
-      return { ok: true, data: countryDataFromResults(fetched, country) };
-    }
-
-    if (cachedRow?.watch_providers) {
-      logger.warn('WATCH_PROVIDERS_FETCH_FAILED_USING_STALE_CACHE', { tmdbId, country });
-      return { ok: true, data: countryDataFromResults(cachedRow.watch_providers, country) };
-    }
-
-    logger.warn('WATCH_PROVIDERS_UNAVAILABLE', { tmdbId, country });
-    return { ok: true, data: null };
+    const country = countryFrom((await headers()).get('accept-language'));
+    return { ok: true, data: await loadProviders(tmdbId, country) };
   } catch (error) {
     logger.error('WATCH_PROVIDERS_FAILED', { tmdbId, error: String(error) });
     return { ok: false, code: 'load_failed', message: 'Failed to load streaming providers.' };
   }
 }
 
-/**
- * Returns the YouTube key for a movie's trailer, if one is known.
- *
- * Cache-first: once a `movies_cache` row exists it is treated as authoritative
- * (the nightly pool cron — S10 — backfills `trailer_key` for older rows), so a
- * `null` there means "checked, no trailer" rather than "never checked". Ids
- * with no cache row (e.g. a fresh Gemini recommendation not yet in the pool)
- * fall back to a live TMDB fetch, best-effort persisted if the row exists.
- */
+/** Returns the YouTube key for a movie's trailer, if one is known. */
 export async function getTrailer(tmdbId: number): Promise<ActionResult<{ trailerKey: string | null }>> {
   if (!Number.isInteger(tmdbId) || tmdbId <= 0) {
     return { ok: false, code: 'validation', message: 'Invalid movie id.' };
@@ -363,30 +247,7 @@ export async function getTrailer(tmdbId: number): Promise<ActionResult<{ trailer
   }
 
   try {
-    const admin = createAdminClient();
-    const apiKey = process.env.TMDB_API_KEY;
-
-    if (!admin || !apiKey) {
-      logger.error('TRAILER_UNCONFIGURED', { hasAdmin: Boolean(admin), hasApiKey: Boolean(apiKey) });
-      return { ok: false, code: 'load_failed', message: 'Failed to load trailer.' };
-    }
-
-    const { data: cachedRow, error: cacheError } = await admin
-      .from('movies_cache')
-      .select('trailer_key')
-      .eq('tmdb_movie_id', tmdbId)
-      .maybeSingle();
-
-    if (cacheError) {
-      logger.warn('TRAILER_CACHE_READ_FAILED', { tmdbId, error: cacheError.message });
-    }
-
-    if (cachedRow) {
-      return { ok: true, data: { trailerKey: cachedRow.trailer_key ?? null } };
-    }
-
-    const trailerKey = await fetchTrailerKey(apiKey, tmdbId);
-    return { ok: true, data: { trailerKey } };
+    return { ok: true, data: { trailerKey: await loadTrailer(tmdbId) } };
   } catch (error) {
     logger.error('TRAILER_FAILED', { tmdbId, error: String(error) });
     return { ok: false, code: 'load_failed', message: 'Failed to load trailer.' };

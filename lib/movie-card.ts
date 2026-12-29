@@ -19,3 +19,8 @@ export function toMovieCard(
     posterUrl: row.poster_url,
   };
 }
+
+/** Whether it can be a TMDB id: a whole number that fits our column. */
+export function isMovieId(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 2_147_483_647;
+}

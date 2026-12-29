@@ -1,7 +1,7 @@
+import { isMovieId } from '@/lib/movie-card';
 import type { LibraryList, LibraryPage } from '@/types/shelf';
 
 const MAX_SEARCH = 100;
-const MAX_ID = 2_147_483_647;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
 
 export type LibraryQuery = { list: LibraryList; search: string; before: LibraryPage['next'] };
@@ -23,6 +23,6 @@ export function parseLibraryQuery(params: URLSearchParams): LibraryQuery | null 
   if (at === null || id === null) return null;
   // The time is passed on as it came: a JavaScript date would lose microseconds.
   if (!TIMESTAMP.test(at) || Number.isNaN(Date.parse(at))) return null;
-  if (!/^\d+$/.test(id) || Number(id) > MAX_ID) return null;
+  if (!/^\d+$/.test(id) || !isMovieId(Number(id))) return null;
   return { list, search, before: { at, id: Number(id) } };
 }

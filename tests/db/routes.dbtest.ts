@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTestUser, deleteTestUsers } from './helpers';
+import { admin, createTestUser, deleteTestUsers } from './helpers';
 
 type User = Awaited<ReturnType<typeof createTestUser>>;
 
@@ -8,8 +8,13 @@ const request = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => request.client }));
 vi.mock('@/lib/request-ip', () => ({ getClientIp: async () => '127.0.0.1' }));
 
+vi.mock('next/server', () => ({ after: () => {} }));
+
 const library = await import('@/app/api/library/route');
 const picks = await import('@/app/api/picks/route');
+const deck = await import('@/app/api/deck/route');
+const trailer = await import('@/app/api/movies/[id]/trailer/route');
+const providers = await import('@/app/api/movies/[id]/providers/route');
 
 const ORIGIN = 'http://localhost:3000';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -78,5 +83,69 @@ describe('/api/picks', () => {
     const statuses: number[] = [];
     for (let i = 0; i < 7; i++) statuses.push((await picks.POST(post('/api/picks', { date: today() }))).status);
     expect(statuses).toEqual([200, 200, 200, 200, 200, 200, 429]);
+  });
+});
+
+describe('GET /api/deck', () => {
+  it('answers with cards', async () => {
+    const response = await deck.GET();
+    expect(response.status).toBe(200);
+    const { movies } = await response.json();
+    expect(movies).toHaveLength(20);
+    expect(movies[0]).toMatchObject({ title: 'Seed Movie 001', year: 1971 });
+  });
+
+  it('refuses visitors', async () => {
+    request.client = signedOut;
+    expect((await deck.GET()).status).toBe(401);
+  });
+});
+
+describe('GET /api/movies/:id/…', () => {
+  const movie = 900001;
+  const at = (id: string | number) => ({ params: Promise.resolve({ id: String(id) }) });
+  const offer = { provider_id: 8, provider_name: 'Netflix', logo_path: '/n.jpg' };
+
+  it('answers from what is stored', async () => {
+    const stored = await admin
+      .from('movies_cache')
+      .update({
+        trailer_key: 'abc123',
+        watch_providers: { CA: { link: 'https://www.themoviedb.org/movie/1/watch', flatrate: [offer] } },
+        watch_providers_fetched_at: new Date().toISOString(),
+      })
+      .eq('tmdb_movie_id', movie);
+    expect(stored.error).toBeNull();
+    try {
+      const found = await trailer.GET(get(`/api/movies/${movie}/trailer`), at(movie));
+      expect(await found.json()).toEqual({ trailerKey: 'abc123' });
+
+      const sent = new Request(ORIGIN, { headers: { 'accept-language': 'en-CA' } });
+      const offers = await providers.GET(sent, at(movie));
+      expect(await offers.json()).toEqual({
+        providers: {
+          country: 'CA',
+          link: 'https://www.themoviedb.org/movie/1/watch?utm_source=filmmoo&utm_medium=app',
+          stream: [offer],
+          rent: [],
+          buy: [],
+        },
+      });
+    } finally {
+      await admin
+        .from('movies_cache')
+        .update({ trailer_key: null, watch_providers: null, watch_providers_fetched_at: null })
+        .eq('tmdb_movie_id', movie);
+    }
+  });
+
+  it('refuses ids that are not one, and visitors', async () => {
+    for (const id of ['0', '-1', 'x', '1.5', '99999999999']) {
+      expect((await trailer.GET(get('/'), at(id))).status).toBe(400);
+      expect((await providers.GET(get('/'), at(id))).status).toBe(400);
+    }
+    request.client = signedOut;
+    expect((await trailer.GET(get('/'), at(movie))).status).toBe(401);
+    expect((await providers.GET(get('/'), at(movie))).status).toBe(401);
   });
 });
