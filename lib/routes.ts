@@ -31,8 +31,7 @@ export function currentTab(pathname: string): TabPath | null {
 export function authRedirect(pathname: string, search: string, signedIn: boolean): string | null {
   if (signedIn) return pathname === '/' || pathname === '/login' || pathname === '/signup' ? HOME_PATH : null;
   if (isProtectedPath(pathname)) return `/login?${new URLSearchParams({ next: pathname + search })}`;
-  // Temporary, until / has a page of its own.
-  if (pathname === '/') return `/login${search}`;
+  if (pathname === '/' && new URLSearchParams(search).has('error')) return `/login${search}`;
   return null;
 }
 

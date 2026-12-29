@@ -1,3 +1,4 @@
+import { TrialImport } from '@/components/trial/trial-import';
 import { redirect } from 'next/navigation';
 import { AppProviders } from '@/components/app-providers';
 import { TabBar } from '@/components/ui/tab-bar';
@@ -15,6 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppProviders userId={user.id}>
       <div className="with-tabs flex min-h-dvh flex-col pb-(--tabs-height)">
+        <TrialImport userId={user.id} />
         {children}
         <TabBar />
       </div>

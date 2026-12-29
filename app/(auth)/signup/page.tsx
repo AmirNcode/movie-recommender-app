@@ -1,4 +1,5 @@
 'use client';
+import { googleSignInEnabled } from '@/lib/env';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -65,52 +66,48 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center p-4 text-white font-sans relative overflow-hidden">
-      {/* Background accents */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-[100px] pointer-events-none" />
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-sm z-10"
-      >
+    <div className="min-h-screen bg-ground flex flex-col items-center justify-center p-4 text-ink font-sans relative overflow-hidden">
+      <motion.div initial={false} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm z-10">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg">
-              <Film className="text-white" size={20} />
+            <div className="w-10 h-10 rounded-xl bg-surface flex items-center justify-center shadow-lg">
+              <Film className="text-ink" size={20} />
             </div>
             <span className="text-2xl font-bold tracking-tight">Filmmoo</span>
           </Link>
-          <h1 className="text-2xl font-semibold mb-2">
-            {pendingEmail ? 'Check your email' : 'Create an account'}
-          </h1>
-          <p className="text-gray-400 text-sm">
+          <h1 className="text-2xl font-semibold mb-2">{pendingEmail ? 'Check your email' : 'Create an account'}</h1>
+          <p className="text-muted text-sm">
             {pendingEmail
-              ? 'One more step if you\'re new to Filmmoo.'
+              ? "One more step if you're new to Filmmoo."
               : 'Join to personalize your recommendations and save movies to your watchlist.'}
           </p>
         </div>
 
-        <div className="bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-xl shadow-2xl">
+        <div className="bg-surface border border-muted/40 rounded-card p-6 backdrop-blur-xl shadow-2xl">
           {pendingEmail ? (
             <div className="space-y-4 text-center">
-              <div className="mx-auto w-14 h-14 rounded-full bg-blue-500/10 text-blue-300 flex items-center justify-center border border-blue-400/20">
+              <div className="mx-auto w-14 h-14 rounded-full bg-surface text-muted flex items-center justify-center border border-muted/40">
                 <MailCheck size={24} />
               </div>
-              <div className="text-sm text-gray-300">
+              <div className="text-sm text-muted">
                 If you&apos;re new, we sent a confirmation link to{' '}
-                <span className="text-white font-medium break-words">{pendingEmail}</span>. Open it to finish signing up.
+                <span className="text-ink font-medium break-words">{pendingEmail}</span>. Open it to finish signing up.
               </div>
-              <p className="text-xs text-gray-400 leading-relaxed">
+              <p className="text-sm text-muted leading-relaxed">
                 Already have an account with this email? We won&apos;t send a link.{' '}
-                <Link href="/login" className="text-white font-medium hover:underline">Log in</Link> or{' '}
-                <Link href="/forgot-password" className="text-white font-medium hover:underline">reset your password</Link>.
+                <Link href="/login" className="text-ink font-medium hover:underline">
+                  Log in
+                </Link>{' '}
+                or{' '}
+                <Link href="/forgot-password" className="text-ink font-medium hover:underline">
+                  reset your password
+                </Link>
+                .
               </p>
               <button
                 type="button"
                 onClick={() => setPendingEmail(null)}
-                className="w-full h-12 bg-white text-black font-semibold rounded-2xl hover:bg-gray-100 transition-colors"
+                className="w-full h-12 bg-red text-ink font-semibold rounded-button hover:bg-raised transition-colors"
               >
                 Use a different email
               </button>
@@ -118,42 +115,38 @@ export default function SignupPage() {
           ) : (
             <>
               <form onSubmit={handleSubmit} className="space-y-4">
-                {error && (
-                  <div className="p-3 text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-xl">
-                    {error}
-                  </div>
-                )}
-                
+                {error && <div className="p-3 text-sm text-ground bg-ink border border-ink rounded-xl">{error}</div>}
+
                 <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-300 ml-1">Name (optional)</label>
+                  <label className="text-sm font-medium text-muted ml-1">Name (optional)</label>
                   <input
                     name="name"
                     type="text"
                     maxLength={100}
-                    className="w-full h-12 bg-black/40 border border-white/10 rounded-2xl px-4 text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                    className="w-full h-12 bg-surface border border-muted/40 rounded-button px-4 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-muted/40 transition-all"
                     placeholder="Jane Doe"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-300 ml-1">Email</label>
-                  <input 
+                  <label className="text-sm font-medium text-muted ml-1">Email</label>
+                  <input
                     name="email"
                     type="email"
                     required
-                    className="w-full h-12 bg-black/40 border border-white/10 rounded-2xl px-4 text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                    className="w-full h-12 bg-surface border border-muted/40 rounded-button px-4 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-muted/40 transition-all"
                     placeholder="you@example.com"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-sm font-medium text-gray-300 ml-1">Password</label>
-                  <input 
+                  <label className="text-sm font-medium text-muted ml-1">Password</label>
+                  <input
                     name="password"
                     type="password"
                     required
                     minLength={8}
-                    className="w-full h-12 bg-black/40 border border-white/10 rounded-2xl px-4 text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all"
+                    className="w-full h-12 bg-surface border border-muted/40 rounded-button px-4 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-muted/40 transition-all"
                     placeholder="••••••••"
                   />
                 </div>
@@ -161,24 +154,26 @@ export default function SignupPage() {
                 <button
                   disabled={isLoading}
                   type="submit"
-                  className="w-full h-12 mt-4 bg-white text-black font-semibold rounded-2xl flex items-center justify-center hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full h-12 mt-4 bg-red text-ink font-semibold rounded-button flex items-center justify-center hover:bg-raised transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isLoading ? <Loader2 className="animate-spin w-5 h-5" /> : 'Sign Up'}
                 </button>
 
-                <button
-                  disabled={isGoogleLoading}
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  className="w-full h-12 mt-2 bg-transparent border border-white/20 text-white font-semibold rounded-2xl flex items-center justify-center hover:bg-white/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isGoogleLoading ? <Loader2 className="animate-spin w-5 h-5" /> : 'Continue with Google'}
-                </button>
+                {googleSignInEnabled && (
+                  <button
+                    disabled={isGoogleLoading}
+                    type="button"
+                    onClick={handleGoogleSignIn}
+                    className="w-full h-12 mt-2 bg-transparent border border-muted/40 text-ink font-semibold rounded-button flex items-center justify-center hover:bg-raised transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isGoogleLoading ? <Loader2 className="animate-spin w-5 h-5" /> : 'Continue with Google'}
+                  </button>
+                )}
               </form>
 
-              <div className="mt-6 text-center text-sm text-gray-400">
+              <div className="mt-6 text-center text-sm text-muted">
                 Already have an account?{' '}
-                <Link href="/login" className="text-white font-medium hover:underline">
+                <Link href="/login" className="text-ink font-medium hover:underline">
                   Log in
                 </Link>
               </div>

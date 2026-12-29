@@ -678,6 +678,14 @@ export type Database = {
         }[]
       }
       rebuild_movie_pool: { Args: { p_tmdb_ids: number[] }; Returns: number }
+      import_trial_action: {
+        Args: {
+          p_action: Database["public"]["Enums"]["swipe_action"]
+          p_op_id: string
+          p_tmdb_movie_id: number
+        }
+        Returns: string
+      }
       record_card_action: {
         Args: {
           p_action: Database["public"]["Enums"]["swipe_action"]

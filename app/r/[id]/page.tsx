@@ -71,17 +71,17 @@ export default async function SharedRecommendationPage({ params }: PageProps) {
   if (rec.kind === 'dna' && rec.dna) {
     const dna = rec.dna;
     return (
-      <main className="min-h-screen bg-[#0a0a0a] px-6 py-16 text-white">
+      <main className="min-h-screen bg-ground px-6 py-16 text-ink">
         <div className="mx-auto max-w-2xl space-y-8 text-center">
-          <p className="font-mono text-xs uppercase tracking-[0.22em] text-amber-300">Cinema DNA</p>
-          <h1 className="font-serif text-4xl font-bold leading-tight tracking-tight md:text-5xl">{dna.archetype}</h1>
-          <p className="text-lg italic leading-relaxed text-pink-100/90">{dna.headline}</p>
+          <p className="font-sans text-sm uppercase tracking-[0.22em] text-amber-300">Cinema DNA</p>
+          <h1 className="font-title text-4xl font-bold leading-tight tracking-tight md:text-5xl">{dna.archetype}</h1>
+          <p className="text-lg italic leading-relaxed text-muted">{dna.headline}</p>
 
           <div className="flex flex-wrap items-center justify-center gap-2">
             {dna.traits.map((trait) => (
               <span
                 key={trait}
-                className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-white/80"
+                className="rounded-full border border-muted/40 bg-surface px-4 py-2 text-sm text-muted"
               >
                 {trait}
               </span>
@@ -89,20 +89,20 @@ export default async function SharedRecommendationPage({ params }: PageProps) {
           </div>
 
           <div className="grid gap-4 text-left sm:grid-cols-2">
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-pink-400/60">Guilty pleasure</h2>
-              <p className="text-sm text-white/85">{dna.guilty_pleasure}</p>
+            <div className="rounded-button border border-muted/40 bg-surface p-5">
+              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted">Guilty pleasure</h2>
+              <p className="text-sm text-muted">{dna.guilty_pleasure}</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-pink-400/60">Blind spot</h2>
-              <p className="text-sm text-white/85">{dna.blind_spot}</p>
+            <div className="rounded-button border border-muted/40 bg-surface p-5">
+              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted">Blind spot</h2>
+              <p className="text-sm text-muted">{dna.blind_spot}</p>
             </div>
           </div>
 
           <div className="pt-2">
             <Link
               href="/signup"
-              className="inline-flex h-12 items-center justify-center rounded-2xl bg-white px-8 text-sm font-bold uppercase tracking-wide text-black transition-colors hover:bg-white/90"
+              className="inline-flex h-12 items-center justify-center rounded-button bg-surface px-8 text-sm font-bold uppercase tracking-wide text-black transition-colors hover:bg-raised"
             >
               Discover your Cinema DNA → Sign up
             </Link>
@@ -115,9 +115,9 @@ export default async function SharedRecommendationPage({ params }: PageProps) {
   const yearSuffix = rec.year ? ` · ${rec.year}` : '';
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] px-6 py-16 text-white">
+    <main className="min-h-screen bg-ground px-6 py-16 text-ink">
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-10 md:flex-row md:items-start">
-        <div className="relative aspect-[2/3] w-52 shrink-0 overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-[0_0_40px_rgba(0,0,0,0.8)]">
+        <div className="relative aspect-[2/3] w-52 shrink-0 overflow-hidden rounded-card border border-muted/40 bg-surface shadow-[0_0_40px_rgba(0,0,0,0.8)]">
           {rec.posterUrl ? (
             <Image
               src={rec.posterUrl}
@@ -129,29 +129,29 @@ export default async function SharedRecommendationPage({ params }: PageProps) {
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center">
-              <Film size={48} className="text-white/20" />
+              <Film size={48} className="text-muted" />
             </div>
           )}
         </div>
 
         <div className="flex-1 space-y-6 text-center md:text-left">
-          <p className="font-mono text-xs uppercase tracking-[0.22em] text-pink-300">Filmmoo recommends</p>
-          <h1 className="font-serif text-4xl font-bold leading-tight tracking-tight md:text-5xl">
+          <p className="font-sans text-sm uppercase tracking-[0.22em] text-muted">Filmmoo recommends</p>
+          <h1 className="font-title text-4xl font-bold leading-tight tracking-tight md:text-5xl">
             {rec.title}
-            <span className="text-white/40">{yearSuffix}</span>
+            <span className="text-muted">{yearSuffix}</span>
           </h1>
 
           {rec.reason ? (
             <div className="space-y-2">
-              <h2 className="text-[10px] font-bold uppercase tracking-widest text-pink-400/60">Why you&apos;ll love it</h2>
-              <p className="text-base italic leading-relaxed text-pink-100/90">{rec.reason}</p>
+              <h2 className="text-[10px] font-bold uppercase tracking-widest text-muted">Why you&apos;ll love it</h2>
+              <p className="text-base italic leading-relaxed text-muted">{rec.reason}</p>
             </div>
           ) : null}
 
           <div className="pt-2">
             <Link
               href="/signup"
-              className="inline-flex h-12 items-center justify-center rounded-2xl bg-white px-8 text-sm font-bold uppercase tracking-wide text-black transition-colors hover:bg-white/90"
+              className="inline-flex h-12 items-center justify-center rounded-button bg-surface px-8 text-sm font-bold uppercase tracking-wide text-black transition-colors hover:bg-raised"
             >
               Get your own recommendation → Sign up
             </Link>

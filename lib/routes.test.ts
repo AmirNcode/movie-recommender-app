@@ -24,8 +24,8 @@ describe('authRedirect', () => {
   it.each(['/swipe', '/library', '/reset-password', '/privacy'])('lets signed-in visitors open %s', (path) =>
     expect(authRedirect(path, '', true)).toBeNull()
   );
-  it('sends signed-out visitors from / to login, keeping an error from an email link', () => {
-    expect(authRedirect('/', '', false)).toBe('/login');
+  it('shows the landing page unless there is an error from an email link', () => {
+    expect(authRedirect('/', '', false)).toBeNull();
     expect(authRedirect('/', '?error=access_denied', false)).toBe('/login?error=access_denied');
   });
 });

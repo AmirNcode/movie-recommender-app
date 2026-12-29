@@ -34,3 +34,6 @@ export function assertServerEnv(): void {
     throw new Error(`Missing required env: ${missing.join(', ')}`);
   }
 }
+
+/** OAuth is opt-in, including in the browser bundle. */
+export const googleSignInEnabled = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === 'true';
