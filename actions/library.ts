@@ -5,6 +5,7 @@ import type { HistoryItem, ProfileDetails } from '@/types/library';
 import type { ActionResult } from '@/types/actions';
 import type { Database } from '@/types/supabase';
 import { logger } from '@/lib/logger';
+import {isBillingEnabled} from '@/lib/stripe';
 import { isPro } from '@/lib/billing';
 import { capCinemaDna, isValidCinemaDna } from '@/lib/cinema-dna';
 
@@ -82,6 +83,7 @@ export async function getCurrentUserProfile(): Promise<ActionResult<ProfileDetai
         email: user.email ?? null,
         name: profile?.name ?? null,
         digestOptIn: profile?.digest_opt_in ?? false,
+        billingEnabled: isBillingEnabled(),
         isPro: await isPro(user.id),
         cinemaDna: isValidCinemaDna(profile?.cinema_dna) ? capCinemaDna(profile.cinema_dna) : null,
         dnaGeneratedAt: profile?.dna_generated_at ?? null,
