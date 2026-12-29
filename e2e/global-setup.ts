@@ -30,6 +30,7 @@ export default async function globalSetup() {
   // tag → [emailEnvVar, passwordEnvVar]
   const accounts: Record<string, [string, string]> = {
     smoke: ['E2E_TEST_EMAIL', 'E2E_TEST_PASSWORD'],
+    lib: ['LIB_EMAIL', 'LIB_PASSWORD'],
     a: ['MN_A_EMAIL', 'MN_A_PASSWORD'],
     b: ['MN_B_EMAIL', 'MN_B_PASSWORD'],
     c: ['MN_C_EMAIL', 'MN_C_PASSWORD'],
@@ -49,6 +50,7 @@ export default async function globalSetup() {
     }
     process.env[emailVar] = addr;
     process.env[passwordVar] = PASSWORD;
+    process.env[tag.toUpperCase() + '_ID'] = data.user.id;
     createdIds.push(data.user.id);
   }
 

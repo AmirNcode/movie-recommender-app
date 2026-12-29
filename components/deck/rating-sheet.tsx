@@ -28,24 +28,7 @@ export function RatingSheet({
   return (
     <Sheet open={open} onClose={onClose} title="How was it?">
       <p className="text-muted">{movieTitle}</p>
-      <div className="mt-4 flex gap-2">
-        {RATINGS.map(({ rating, label, Icon }) => (
-          <button
-            key={rating}
-            type="button"
-            aria-pressed={current ? current === rating : undefined}
-            onClick={() => onRate(rating)}
-            className={cn(
-              'flex h-20 flex-1 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-button font-semibold',
-              rating === 'loved' ? 'bg-red' : 'bg-raised',
-              current === rating && 'ring-2 ring-ink'
-            )}
-          >
-            <Icon aria-hidden size={26} strokeWidth={2} />
-            {label}
-          </button>
-        ))}
-      </div>
+      <RatingButtons current={current} onRate={onRate} />
       <button
         type="button"
         onClick={onClose}
@@ -54,5 +37,28 @@ export function RatingSheet({
         Cancel
       </button>
     </Sheet>
+  );
+}
+
+export function RatingButtons({ current, onRate }: { current: Rating | null; onRate: (rating: Rating) => void }) {
+  return (
+    <div className="mt-4 flex gap-2">
+      {RATINGS.map(({ rating, label, Icon }) => (
+        <button
+          key={rating}
+          type="button"
+          aria-pressed={current ? current === rating : undefined}
+          onClick={() => onRate(rating)}
+          className={cn(
+            'flex h-20 flex-1 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-button font-semibold',
+            rating === 'loved' ? 'bg-red' : 'bg-raised',
+            current === rating && 'ring-2 ring-ink',
+          )}
+        >
+          <Icon aria-hidden size={26} strokeWidth={2} />
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
