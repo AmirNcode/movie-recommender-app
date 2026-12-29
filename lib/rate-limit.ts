@@ -65,6 +65,8 @@ const ACTION_LIMITS: Record<string, RateLimitConfig> = {
     getOnboardingMovies: { maxRequests: 10, windowMs: 60_000 },
     // Fast swiping is legitimate; 2/sec sustained is not.
     saveSwipe: { maxRequests: 120, windowMs: 60_000 },
+    // Up to 20 swipes each, sent one batch at a time.
+    applyCardActions: { maxRequests: 120, windowMs: 60_000 },
     setWatchlistItem: { maxRequests: 30, windowMs: 60_000 },
     getLibrary: { maxRequests: 120, windowMs: 60_000 },
     getWatchProviders: { maxRequests: 30, windowMs: 60_000 },
