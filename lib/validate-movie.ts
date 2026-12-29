@@ -1,15 +1,4 @@
-/**
- * Server-side validation and normalisation for client-supplied movie metadata.
- *
- * An authenticated user can persist arbitrary strings (of any length) through
- * `saveSwipe` / `setWatchlistItem`, or directly via PostgREST with the
- * publishable key. This helper is the application-layer guard: it rejects a
- * structurally invalid id, drops untrusted poster URLs, normalises the free-text
- * `source` column to a known set, clamps the release year, and truncates
- * over-long text fields (truncate rather than reject, so a swipe is never lost
- * over a length overrun). A matching CHECK-constraint migration provides
- * defence-in-depth at the DB layer (F6 part 2).
- */
+/** Normalise movie metadata for public share links. */
 import type { MovieDetail } from '@/types/library';
 import type { ActionFailure } from '@/types/actions';
 

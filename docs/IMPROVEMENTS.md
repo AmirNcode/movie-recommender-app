@@ -1,3 +1,7 @@
+# Solo app status
+
+The [solo app plan](superpowers/plans/2026-12-28-solo-app.md) supersedes the original four-direction deck, manual recommendations, watchlist panel and weekly Movie Night cap while billing is off. Follow the [release checklist](superpowers/notes/solo-app-release.md) for remaining checks. The historical roadmap below describes previous development and grants no permission to deploy, enable billing or modify a hosted database.
+
 # Filmmoo Improvements & Growth Roadmap — Implementation Specification
 
 Machine-oriented implementation list for an agent. Companion to `docs/PRODUCTION_AUDIT.md` (defect fixes). This doc covers NEW features, architecture upgrades, and monetization.

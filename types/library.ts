@@ -1,5 +1,3 @@
-import type { SwipeAction } from '@/types/movie';
-
 export type RecommendationSource = 'recommendation' | 'swipe' | 'watchlist' | 'history' | 'manual';
 
 export type MovieDetail = {
@@ -12,18 +10,6 @@ export type MovieDetail = {
   posterUrl?: string;
   recommendationReason?: string | null;
   source?: RecommendationSource | null;
-};
-
-export type WatchlistItem = MovieDetail & {
-  id: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type HistoryItem = MovieDetail & {
-  id: string;
-  action: Exclude<SwipeAction, 'unwatched'>;
-  createdAt: string;
 };
 
 export type ProfileDetails = {

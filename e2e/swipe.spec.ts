@@ -2,7 +2,9 @@ import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 import { logIn } from './helpers';
 
-const top = (page: Page) => page.locator('article:not([inert]) h2');
+// Streaming a reload can briefly keep a hidden copy of the same card.
+const activeCard = (page: Page) => page.locator('article:not([inert]):visible');
+const top = (page: Page) => activeCard(page).locator('h2');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 /** The deck ignores a second tap for a moment after each swipe. */
 const settle = (page: Page) => page.waitForTimeout(350);
@@ -30,7 +32,7 @@ async function saved(id: string): Promise<{ movie_title: string; action: string 
 }
 
 async function drag(page: Page, dx: number, dy: number) {
-  const box = (await page.locator('article:not([inert])').boundingBox())!;
+  const box = (await activeCard(page).boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
@@ -108,7 +110,7 @@ test('a movie without details shows its title, and no placeholders', async ({ pa
     await admin().rpc('enqueue_user_movies', { p_user_id: id, p_movies: [{ tmdb_movie_id: 900001, source_tier: 'popular' }] });
     await page.reload();
     await expect(top(page)).toHaveText('Bare Movie');
-    const card = page.locator('article:not([inert])');
+    const card = activeCard(page);
     await expect(card).not.toContainText('Unknown');
     await expect(card).not.toContainText('0');
   } finally {

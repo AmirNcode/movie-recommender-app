@@ -151,13 +151,6 @@ export async function updatePassword(formData: FormData): Promise<AuthActionResu
   return { status: 'success' };
 }
 
-export async function logout() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  revalidatePath('/', 'layout');
-  redirect('/login');
-}
-
 /**
  * Permanently deletes the caller's account and all owned data.
  *

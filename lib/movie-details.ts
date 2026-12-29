@@ -52,7 +52,9 @@ export async function loadMovieDetails(client: SupabaseClient<Database>, tmdbId:
   if (!card) return null;
   const last = state.data?.latest_action;
   const rating = last === 'watched' || last === 'disliked' || last === 'loved' ? last : null;
-  const action = event.data?.action;
+  // History survives a removal. Only a current state or list row is actionable.
+  const recent = event.data?.action;
+  const action = recent === 'want_to_watch' ? saved.data && recent : last && recent;
   return {
     ...toMovieCard(card),
     rating,

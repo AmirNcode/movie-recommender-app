@@ -163,6 +163,8 @@ async function fillQueueForUser(userId: string, minimumToAdd: number): Promise<v
   const remaining = minimumToAdd - insertedFromPool;
   if (remaining <= 0) return;
 
+  // Local fixtures should never start a live discovery job.
+  if (process.env.NEXT_DIST_DIR === '.next-local') return;
   logger.warn('POOL_EXHAUSTED', {
     userId,
     requested: minimumToAdd,

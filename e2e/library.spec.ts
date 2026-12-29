@@ -35,6 +35,19 @@ test('lists, ratings, removal and server search', async ({ page }) => {
   await button('Classic 61').click();
   await button('Remove').click();
   await expect(button('Classic 61')).toHaveCount(0);
+  await expect
+    .poll(
+      async () =>
+        (
+          await db
+            .from('swipe_states')
+            .select('latest_action')
+            .eq('user_id', id)
+            .eq('tmdb_movie_id', 800061)
+            .maybeSingle()
+        ).data?.latest_action,
+    )
+    .toBe('not_interested');
   await button('Classic 60').click();
   await button('Loved').click();
   await page.getByText('Seen 1').click();

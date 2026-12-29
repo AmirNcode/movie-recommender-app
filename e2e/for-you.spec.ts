@@ -4,7 +4,7 @@ import { logIn } from './helpers';
 test('five picks persist, toggle and refresh on a new day', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.clock.setFixedTime(new Date());
-  await logIn(page);
+  await logIn(page, '/swipe', 'PICKS');
   const want = page.getByRole('button', { name: 'Want to watch', exact: true });
   const picks = page.getByRole('link', { name: 'For you', exact: true });
   const swipe = page.getByRole('link', { name: 'Swipe', exact: true });

@@ -1,6 +1,6 @@
 import { Poster } from './poster';
 import type { LibraryEntry } from '@/types/shelf';
-const labels = { liked: 'Liked', watched: 'Liked', disliked: 'Disliked', loved: 'Loved' };
+const labels = { watched: 'Liked', disliked: 'Disliked', loved: 'Loved' };
 export function PosterGrid({ items, select }: { items: LibraryEntry[]; select: (item: LibraryEntry) => void }) {
   return (
     <ul className="grid grid-cols-3 gap-3 lg:grid-cols-[repeat(auto-fill,minmax(155px,1fr))]">

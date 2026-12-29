@@ -1,63 +1,12 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import type { HistoryItem, ProfileDetails } from '@/types/library';
+import type { ProfileDetails } from '@/types/library';
 import type { ActionResult } from '@/types/actions';
-import type { Database } from '@/types/supabase';
 import { logger } from '@/lib/logger';
 import {isBillingEnabled} from '@/lib/stripe';
 import { isPro } from '@/lib/billing';
 import { capCinemaDna, isValidCinemaDna } from '@/lib/cinema-dna';
-
-function mapHistoryRow(row: Database['public']['Tables']['swipe_events']['Row']): HistoryItem | null {
-  if (row.action !== 'watched' && row.action !== 'loved' && row.action !== 'disliked') return null;
-
-  return {
-    id: row.id,
-    tmdbId: row.tmdb_movie_id,
-    title: row.movie_title ?? 'Unknown Title',
-    year: row.movie_year ?? 0,
-    director: row.movie_director ?? 'Unknown Director',
-    genre: row.movie_genre ?? 'Unknown Genre',
-    synopsis: row.movie_synopsis ?? '',
-    posterUrl: row.poster_url ?? undefined,
-    recommendationReason: row.recommendation_reason ?? null,
-    source: row.source as HistoryItem['source'],
-    action: row.action,
-    createdAt: row.created_at,
-  };
-}
-
-export async function getSwipeHistory(): Promise<ActionResult<HistoryItem[]>> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { ok: false, code: 'unauthorized', message: 'Please sign in to continue.' };
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('swipe_events')
-      .select('*')
-      .eq('user_id', user.id)
-      .in('action', ['watched', 'loved', 'disliked'])
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      logger.warn('GET_SWIPE_HISTORY_FAILED', { error: error.message });
-      return { ok: false, code: 'load_failed', message: 'Failed to load your history.' };
-    }
-
-    return { ok: true, data: (data ?? []).map(mapHistoryRow).filter(Boolean) as HistoryItem[] };
-  } catch (error) {
-    logger.error('GET_SWIPE_HISTORY_FAILED', { error: String(error) });
-    return { ok: false, code: 'load_failed', message: 'Failed to load your history.' };
-  }
-}
 
 export async function getCurrentUserProfile(): Promise<ActionResult<ProfileDetails>> {
   const supabase = await createClient();

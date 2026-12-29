@@ -5,14 +5,22 @@ import { admin, createTestUser, deleteTestUsers } from './helpers';
 afterAll(deleteTestUsers);
 
 it('has 100 pool movies and the onboarding movies', async () => {
-  const all = await admin.from('movies_cache').select('*', { count: 'exact', head: true });
-  expect(all.error).toBeNull();
-  expect(all.count).toBe(124);
+  // Discovery may cache additional movies. Check every seed id and rank.
+  const pool = await admin
+    .from('movies_cache')
+    .select('tmdb_movie_id,pool_rank')
+    .not('pool_rank', 'is', null)
+    .order('pool_rank');
+  expect(pool.error).toBeNull();
+  expect(pool.data?.map((row) => row.tmdb_movie_id)).toEqual(Array.from({ length: 100 }, (_, i) => 900001 + i));
 
   const onboarding = await admin
     .from('movies_cache')
     .select('tmdb_movie_id, title, pool_rank')
-    .in('tmdb_movie_id', ONBOARDING_TITLES.map((movie) => movie.tmdbId));
+    .in(
+      'tmdb_movie_id',
+      ONBOARDING_TITLES.map((movie) => movie.tmdbId),
+    );
   expect(onboarding.error).toBeNull();
   const titles = new Map(onboarding.data!.map((row) => [row.tmdb_movie_id, row.title]));
   for (const movie of ONBOARDING_TITLES) expect(titles.get(movie.tmdbId)).toBe(movie.title);

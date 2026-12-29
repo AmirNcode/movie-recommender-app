@@ -82,6 +82,7 @@ function Results({ list, q, clear }: { list: LibraryList; q: string; clear: () =
         if (!active) return;
         result = { ...batch, items: [...(result?.items ?? []), ...batch.items] };
         if (!result.next || result.items.length >= (previous?.items.length ?? 0)) {
+          if (cache.size >= 12 && !cache.has(key)) cache.delete(cache.keys().next().value!);
           cache.set(key, result);
           setPage(result);
           if (result.next && sentinel.current) {
@@ -116,7 +117,7 @@ function Results({ list, q, clear }: { list: LibraryList; q: string; clear: () =
     else if (list === 'want') act(entry, 'not_interested');
     else forget(entry.tmdbId);
     const items = page.items.flatMap((item) =>
-      item !== entry
+      item.tmdbId !== entry.tmdbId
         ? [item]
         : rating && list !== 'want' && (list === 'seen' || rating === 'loved')
           ? [{ ...item, rating }]

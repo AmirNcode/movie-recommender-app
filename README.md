@@ -1,43 +1,38 @@
 # Filmmoo
 
-Filmmoo is a Tinder-style movie recommendation app. Swipe on movie cards to build a taste profile; an AI engine recommends films you're likely to love, with a personalized "Why you'll love it" explanation. Auth and persistence are powered by Supabase; recommendations by Gemini; movie data by TMDB.
+Try twelve movies before signup. Trial choices stay in this browser for up to seven days and import into the first account that signs in. Set `NEXT_PUBLIC_GOOGLE_SIGN_IN=true` only when Google sign-in works. It defaults to off.
 
 ## Features
 
-- **Swipe deck** — swipe left (Unwatched), right (Watched), up (Loved), down (Disliked), with button controls and undo. Cards are served from a per-user queue filled from a shared, nightly-refreshed candidate pool (zero TMDB calls in the user path).
-- **AI recommendations** — taste profile is built server-side from your persisted swipe history. Default engine: pgvector similarity retrieval over embedded pool movies + Gemini re-rank (guaranteed real, in-catalog picks). Legacy free-form engine available via `RECS_ENGINE=freeform`.
-- **Cold-start onboarding** — rate 12 well-known movies at signup for instant personalization.
-- **Watchlist & history** — save recommendations, rate them later, browse everything you've swiped.
-- **Where to watch** — streaming/rent/buy providers per movie (TMDB watch providers; streaming data by JustWatch), plus trailers.
-- **Deck filters** — genre for everyone; decade and minimum-rating with Pro.
-- **Movie Night** — two users join by code, swipe the same deck in realtime, and get matched on the first mutual yes.
-- **Shareable cards** — public `/r/<id>` pages with OG images for recommendations and Cinema DNA reports.
-- **Weekly digest** — opt-in Monday email with your top three unseen picks.
-- **Filmmoo Pro** — Stripe-billed subscription: unlimited recommendations (free tier: 3/day), unlimited Movie Nights, full filters, and Cinema DNA (an AI-written taste persona).
+- Swipe left for Not for me, right for Want to watch or up to rate a movie. Arrow keys and U work on the deck. Pending choices retry from browser storage.
+- For you offers five picks each day after five choices and some positive feedback. Local runs use closest matches without Gemini.
+- Library includes searchable Want to watch, Seen and Loved lists. Removing a wanted movie dismisses it. Removing a seen movie forgets the rating.
+- Movie pages show trailers and streaming availability. Share links include the saved recommendation reason.
+- Group matches two people by code. Profile manages account details, email preferences and existing reports. Keep billing off.
+- Install on a home screen to open Swipe. A connection is required to load the app.
+
+See [release checks and rollback](docs/superpowers/notes/solo-app-release.md).
 
 ## Tech stack
 
 - **Framework:** Next.js 16 (App Router) + React 19 + TypeScript (strict)
 - **Styling:** Tailwind CSS 4 · **Animations:** Motion · **Icons:** Lucide
-- **Data/Auth:** Supabase (Postgres + RLS, pgvector, pg_cron, Realtime, Auth with Google OAuth)
+- **Data/Auth:** Supabase (Postgres + RLS, pgvector, pg_cron, Realtime, Auth with optional Google OAuth)
 - **AI:** `@google/genai` — `gemini-2.5-flash` (recommendations, Cinema DNA), `gemini-embedding-001` (768-dim movie embeddings)
 - **Billing:** Stripe subscriptions (webhook-driven entitlements)
-- **Email:** Resend · **Observability:** Sentry + Vercel Analytics
+- **Email:** Resend · **Observability:** Sentry
 - **Deploy:** Netlify (`netlify.toml`, crons in `netlify/functions`)
 
 ## Local development
 
-1. `npm install`
-2. Copy `.env.example` to `.env` and fill in the values (Supabase URL/keys, `GEMINI_API_KEY`, `TMDB_API_KEY`, `CRON_SECRET`, Stripe + Resend keys as needed).
-3. Apply migrations to your Supabase project: `npx supabase db push` (migrations live in `supabase/migrations/` and are the schema source of truth).
-4. `npm run dev`
+Use a separate worktree without a hosted environment file. Install locked dependencies with `npm ci`. Use local scripts for development and verification.
 
 ### Local database
 
 Use this for development and tests, so nothing reaches a hosted project. Needs Docker and the Supabase CLI.
 
 1. `npm run db:start` — start Supabase locally (the first run downloads its images).
-2. `npm run db:reset` — apply every migration, then `supabase/seed.sql` (124 made-up movies).
+2. On a disposable local database only, `npm run db:reset` — apply every migration, then `supabase/seed.sql` (124 made-up movies).
 3. `node scripts/make-local-env.mjs --keys-from <file with TMDB_API_KEY>` — write `.env.localdb`.
 4. `npm run dev:local`
 
@@ -45,7 +40,7 @@ The `:local` scripts and both test suites below refuse to run unless the databas
 
 ### Scripts
 
-- `npm run dev` / `npm run build` / `npm run start`
+- `npm run dev:local` / `npm run build:local` / `npm run start:local`
 - `npm run lint` — ESLint · `npm test` — Vitest unit tests
 - `npm run test:db` — tests against the local database
 - `npm run build:local && npm run test:e2e:local` — E2E at phone size against the local database

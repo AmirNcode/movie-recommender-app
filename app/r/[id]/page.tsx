@@ -90,11 +90,11 @@ export default async function SharedRecommendationPage({ params }: PageProps) {
 
           <div className="grid gap-4 text-left sm:grid-cols-2">
             <div className="rounded-button border border-muted/40 bg-surface p-5">
-              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted">Guilty pleasure</h2>
+              <h2 className="mb-2 text-sm font-bold uppercase tracking-widest text-muted">Guilty pleasure</h2>
               <p className="text-sm text-muted">{dna.guilty_pleasure}</p>
             </div>
             <div className="rounded-button border border-muted/40 bg-surface p-5">
-              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted">Blind spot</h2>
+              <h2 className="mb-2 text-sm font-bold uppercase tracking-widest text-muted">Blind spot</h2>
               <p className="text-sm text-muted">{dna.blind_spot}</p>
             </div>
           </div>
@@ -102,7 +102,7 @@ export default async function SharedRecommendationPage({ params }: PageProps) {
           <div className="pt-2">
             <Link
               href="/signup"
-              className="inline-flex h-12 items-center justify-center rounded-button bg-surface px-8 text-sm font-bold uppercase tracking-wide text-black transition-colors hover:bg-raised"
+              className="inline-flex h-12 items-center justify-center rounded-button bg-red px-8 text-sm font-bold uppercase tracking-wide text-ink transition-colors hover:bg-raised"
             >
               Discover your Cinema DNA → Sign up
             </Link>
@@ -143,7 +143,7 @@ export default async function SharedRecommendationPage({ params }: PageProps) {
 
           {rec.reason ? (
             <div className="space-y-2">
-              <h2 className="text-[10px] font-bold uppercase tracking-widest text-muted">Why you&apos;ll love it</h2>
+              <h2 className="text-sm font-bold uppercase tracking-widest text-muted">Why you&apos;ll love it</h2>
               <p className="text-base italic leading-relaxed text-muted">{rec.reason}</p>
             </div>
           ) : null}
@@ -151,7 +151,7 @@ export default async function SharedRecommendationPage({ params }: PageProps) {
           <div className="pt-2">
             <Link
               href="/signup"
-              className="inline-flex h-12 items-center justify-center rounded-button bg-surface px-8 text-sm font-bold uppercase tracking-wide text-black transition-colors hover:bg-raised"
+              className="inline-flex h-12 items-center justify-center rounded-button bg-red px-8 text-sm font-bold uppercase tracking-wide text-ink transition-colors hover:bg-raised"
             >
               Get your own recommendation → Sign up
             </Link>

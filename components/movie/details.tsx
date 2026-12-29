@@ -30,13 +30,7 @@ export function Details({ movie }: { movie: MovieDetails }) {
   }
   async function share() {
     try {
-      const result = await shareRecommendation({
-        tmdbId: movie.tmdbId,
-        title: movie.title,
-        year: movie.year ?? undefined,
-        posterUrl: movie.posterUrl ?? undefined,
-        reason: movie.reason ?? undefined,
-      });
+      const result = await shareRecommendation({ tmdbId: movie.tmdbId });
       if (!result.ok) return toast(result.message);
       const url = location.origin + result.data.url;
       if (navigator.share) await navigator.share({ title: movie.title, url });

@@ -7,7 +7,7 @@ import { updatePassword } from '@/actions/auth';
 import { HOME_PATH } from '@/lib/routes';
 
 const INPUT_CLASS =
-  'w-full h-12 bg-black/40 border border-white/10 rounded-2xl px-4 text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all';
+  'w-full h-12 bg-bar border border-muted/40 rounded-button px-4 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-muted/40 transition-all';
 
 export function ResetPasswordForm() {
   const router = useRouter();
@@ -36,13 +36,15 @@ export function ResetPasswordForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div role="alert" className="p-3 text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-xl">
+        <div role="alert" className="p-3 text-sm text-ground bg-ink border border-ink rounded-xl">
           {error}
         </div>
       )}
 
       <div className="space-y-1">
-        <label htmlFor="password" className="text-sm font-medium text-gray-300 ml-1">New password</label>
+        <label htmlFor="password" className="text-sm font-medium text-muted ml-1">
+          New password
+        </label>
         <input
           id="password"
           name="password"
@@ -56,7 +58,9 @@ export function ResetPasswordForm() {
       </div>
 
       <div className="space-y-1">
-        <label htmlFor="confirmPassword" className="text-sm font-medium text-gray-300 ml-1">Repeat new password</label>
+        <label htmlFor="confirmPassword" className="text-sm font-medium text-muted ml-1">
+          Repeat new password
+        </label>
         <input
           id="confirmPassword"
           name="confirmPassword"
@@ -71,7 +75,7 @@ export function ResetPasswordForm() {
       <button
         disabled={isLoading}
         type="submit"
-        className="w-full h-12 mt-4 bg-white text-black font-semibold rounded-2xl flex items-center justify-center hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full h-12 mt-4 bg-red text-ink font-semibold rounded-button flex items-center justify-center hover:bg-raised transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {isLoading ? <Loader2 className="animate-spin w-5 h-5" aria-label="Saving" /> : 'Save password'}
       </button>

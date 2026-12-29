@@ -25,3 +25,12 @@ it('prefers cache, isolates saved copies and reasons', async () => {
   expect(await loadMovieDetails(a.client, 811111)).toMatchObject({ title: 'Old title' });
   expect(await loadMovieDetails(b.client, 811111)).toBeNull();
 });
+
+it('does not offer an old decision after forgetting a rating', async () => {
+  const { client } = await createTestUser();
+  await client
+    .rpc('record_card_action', { p_op_id: crypto.randomUUID(), p_action: 'loved', p_tmdb_movie_id: 900001 })
+    .throwOnError();
+  await client.rpc('forget_movie', { p_op_id: crypto.randomUUID(), p_tmdb_movie_id: 900001 }).throwOnError();
+  expect(await loadMovieDetails(client, 900001)).toMatchObject({ rating: null, decision: null });
+});

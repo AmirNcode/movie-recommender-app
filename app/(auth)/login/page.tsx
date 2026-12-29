@@ -78,7 +78,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-ground flex flex-col items-center justify-center p-4 text-ink font-sans relative overflow-hidden">
       <motion.div initial={false} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm z-10">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
+          <Link href="/" className="min-h-11 inline-flex items-center gap-2 mb-6">
             <div className="w-10 h-10 rounded-xl bg-surface flex items-center justify-center shadow-lg">
               <Film className="text-ink" size={20} />
             </div>
@@ -98,10 +98,11 @@ export default function LoginPage() {
             <div className="space-y-1">
               <label className="text-sm font-medium text-muted ml-1">Email</label>
               <input
+                aria-label="email"
                 name="email"
                 type="email"
                 required
-                className="w-full h-12 bg-surface border border-muted/40 rounded-button px-4 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-muted/40 transition-all"
+                className="w-full h-12 bg-bar border border-muted/40 rounded-button px-4 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-muted/40 transition-all"
                 placeholder="you@example.com"
               />
             </div>
@@ -109,14 +110,18 @@ export default function LoginPage() {
             <div className="space-y-1">
               <label className="text-sm font-medium text-muted ml-1">Password</label>
               <input
+                aria-label="password"
                 name="password"
                 type="password"
                 required
-                className="w-full h-12 bg-surface border border-muted/40 rounded-button px-4 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-muted/40 transition-all"
+                className="w-full h-12 bg-bar border border-muted/40 rounded-button px-4 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-muted/40 transition-all"
                 placeholder="••••••••"
               />
               <div className="text-right">
-                <Link href="/forgot-password" className="text-sm text-muted hover:text-ink hover:underline">
+                <Link
+                  href="/forgot-password"
+                  className="min-h-11 inline-flex items-center text-sm text-muted hover:text-ink hover:underline"
+                >
                   Forgot password?
                 </Link>
               </div>
@@ -144,7 +149,7 @@ export default function LoginPage() {
 
           <div className="mt-6 text-center text-sm text-muted">
             Don&apos;t have an account?{' '}
-            <Link href="/signup" className="text-ink font-medium hover:underline">
+            <Link href="/signup" className="min-h-11 inline-flex items-center text-ink font-medium hover:underline">
               Sign up
             </Link>
           </div>
