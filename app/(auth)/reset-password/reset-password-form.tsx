@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { updatePassword } from '@/actions/auth';
+import { HOME_PATH } from '@/lib/routes';
 
 const INPUT_CLASS =
   'w-full h-12 bg-black/40 border border-white/10 rounded-2xl px-4 text-white placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all';
@@ -21,7 +22,7 @@ export function ResetPasswordForm() {
     try {
       const result = await updatePassword(new FormData(e.currentTarget));
       if (result.status === 'success') {
-        router.push('/');
+        router.push(HOME_PATH);
         router.refresh();
         return;
       }

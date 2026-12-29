@@ -1,19 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { authRedirect } from '@/lib/routes'
 import type { Database } from '@/types/supabase'
-
-const AUTH_ROUTES = new Set(['/login', '/signup'])
-
-function isProtectedPath(pathname: string): boolean {
-  return pathname === '/' || pathname === '/onboarding' || pathname === '/night'
-}
-
-function isSafeRedirectPath(value: string | null): string {
-  if (!value) return '/'
-  if (!value.startsWith('/')) return '/'
-  if (value.startsWith('//')) return '/'
-  return value
-}
 
 export async function updateSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -49,19 +37,12 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  const pathname = request.nextUrl.pathname
-  if (!user && isProtectedPath(pathname)) {
-    const redirectUrl = request.nextUrl.clone()
-    redirectUrl.pathname = '/login'
-    redirectUrl.searchParams.set('next', isSafeRedirectPath(pathname))
-    return NextResponse.redirect(redirectUrl)
-  }
-
-  if (user && AUTH_ROUTES.has(pathname)) {
-    const redirectUrl = request.nextUrl.clone()
-    redirectUrl.pathname = '/'
-    redirectUrl.search = ''
-    return NextResponse.redirect(redirectUrl)
+  const target = authRedirect(request.nextUrl.pathname, request.nextUrl.search, user !== null)
+  if (target) {
+    const redirect = NextResponse.redirect(new URL(target, request.url))
+    // getUser may have renewed the session, and a redirect must not lose that.
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie)
+    return redirect
   }
 
   return response

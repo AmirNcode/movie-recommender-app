@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const auth = vi.hoisted(() => ({ exchangeCodeForSession: vi.fn() }));
+const auth = vi.hoisted(() => ({ exchangeCodeForSession: vi.fn(), getUser: vi.fn() }));
+const swipes = vi.hoisted(() => ({ count: 0 }));
 
-vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth }) }));
+vi.mock('@/lib/supabase/server', () => {
+  const query = { select: () => query, eq: () => query, limit: async () => ({ count: swipes.count, error: null }) };
+  return { createClient: async () => ({ auth, from: () => query }) };
+});
 
 import { GET } from './route';
 
@@ -17,6 +21,8 @@ async function callback(params: Record<string, string>): Promise<string | null> 
 beforeEach(() => {
   vi.resetAllMocks();
   auth.exchangeCodeForSession.mockResolvedValue({ error: null });
+  auth.getUser.mockResolvedValue({ data: { user: { id: 'anna' } } });
+  swipes.count = 0;
 });
 
 describe('auth callback', () => {
@@ -48,6 +54,19 @@ describe('auth callback', () => {
     expect(await callback({ code: 'abc', next: '/onboarding' })).toBe(
       `${ORIGIN}/login?error=oauth_callback_failed&next=%2Fonboarding`
     );
+  });
+
+  it.each(['/', '/swipe', '/onboarding'])('sends a new account to onboarding from %s', async (next) => {
+    expect(await callback({ code: 'abc', next })).toBe(`${ORIGIN}/onboarding`);
+  });
+
+  it.each(['/', '/swipe', '/onboarding'])('sends someone with swipes to the deck from %s', async (next) => {
+    swipes.count = 3;
+    expect(await callback({ code: 'abc', next })).toBe(`${ORIGIN}/swipe`);
+  });
+
+  it('keeps any other destination', async () => {
+    expect(await callback({ code: 'abc', next: '/library?list=seen' })).toBe(`${ORIGIN}/library?list=seen`);
   });
 
   // Checked on the failure path: the success path queries swipes before going home.

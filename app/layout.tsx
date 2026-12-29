@@ -1,14 +1,14 @@
-import type { Metadata } from 'next';
-import { Inter, Playfair_Display, JetBrains_Mono } from 'next/font/google';
-import { Analytics } from '@vercel/analytics/next';
-import { SpeedInsights } from '@vercel/speed-insights/next';
-import { SiteFooter } from '@/components/site-footer';
+import type { Metadata, Viewport } from 'next';
+import { Sofia_Sans, Sofia_Sans_Extra_Condensed } from 'next/font/google';
 import { getSiteUrl } from '@/lib/site-url';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
-const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-serif' });
-const jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
+const sofiaSans = Sofia_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-sofia-sans' });
+const sofiaCondensed = Sofia_Sans_Extra_Condensed({
+  subsets: ['latin', 'latin-ext'],
+  weight: '800',
+  variable: '--font-sofia-condensed',
+});
 
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
@@ -16,14 +16,16 @@ export const metadata: Metadata = {
   description: 'AI-powered movie recommendations based on your swipe history.',
 };
 
+export const viewport: Viewport = {
+  viewportFit: 'cover',
+  themeColor: '#0f0a0a',
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable} ${jetbrains.variable}`}>
-      <body className="font-sans antialiased bg-[#0a0a0a] text-white" suppressHydrationWarning>
+    <html lang="en" className={`${sofiaSans.variable} ${sofiaCondensed.variable}`}>
+      <body className="bg-ground font-sans text-ink antialiased" suppressHydrationWarning>
         {children}
-        <SiteFooter />
-        <Analytics />
-        <SpeedInsights />
       </body>
     </html>
   );

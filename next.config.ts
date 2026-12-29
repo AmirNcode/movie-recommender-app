@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
+  async redirects() {
+    return [{ source: '/night', destination: '/group', permanent: false }];
+  },
   async headers() {
     return [
       {

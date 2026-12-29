@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, Check, Clapperboard, Heart, Loader2, Users, X } from 'lucide-react';
+import { HOME_PATH } from '@/lib/routes';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -298,7 +299,7 @@ export default function MovieNightPage() {
     <div className="min-h-screen bg-[#0a0a0a] text-white flex flex-col font-sans">
       <header className="p-6 pb-4 flex items-center justify-between">
         <button
-          onClick={() => router.push('/')}
+          onClick={() => router.push(HOME_PATH)}
           className="flex items-center gap-2 text-white/60 hover:text-white transition-colors text-sm"
         >
           <ArrowLeft size={18} />
@@ -485,7 +486,7 @@ export default function MovieNightPage() {
             )}
 
             <button
-              onClick={() => router.push('/')}
+              onClick={() => router.push(HOME_PATH)}
               className="w-full py-3 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors text-sm border border-white/10"
             >
               Back to Filmmoo

@@ -1,0 +1,17 @@
+'use client';
+
+import { MotionConfig } from 'motion/react';
+import type { ReactNode } from 'react';
+import { OutboxNotice, OutboxProvider } from '@/components/outbox-provider';
+import { ToastProvider } from '@/components/ui/toast';
+
+/** What every signed-in screen shares. */
+export function AppProviders({ userId, children }: { userId: string; children: ReactNode }) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <OutboxProvider userId={userId}>
+        <ToastProvider notice={<OutboxNotice />}>{children}</ToastProvider>
+      </OutboxProvider>
+    </MotionConfig>
+  );
+}

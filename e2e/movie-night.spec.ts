@@ -33,7 +33,7 @@ async function login(page: Page, email: string, password: string) {
   await page.getByPlaceholder('••••••••').fill(password);
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: 'Log In' }).click();
-  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/swipe$/, { timeout: 15_000 });
 }
 
 test('two-account realtime match + third-account RLS denial', async ({ browser }) => {
@@ -51,7 +51,7 @@ test('two-account realtime match + third-account RLS denial', async ({ browser }
     await login(guestPage, B.email, B.password);
 
     // ── Host creates a night, reads the code ──
-    await hostPage.goto('/night');
+    await hostPage.goto('/group');
     await hostPage.getByRole('button', { name: 'Start a Movie Night' }).click();
     const codeEl = hostPage.getByTestId('night-code');
     await expect(codeEl).toBeVisible({ timeout: 15_000 });
@@ -59,7 +59,7 @@ test('two-account realtime match + third-account RLS denial', async ({ browser }
     expect(code).toHaveLength(6);
 
     // ── Guest joins with the code ──
-    await guestPage.goto('/night');
+    await guestPage.goto('/group');
     await guestPage.getByPlaceholder('ENTER CODE').fill(code);
     await guestPage.getByRole('button', { name: 'Join', exact: true }).click();
 

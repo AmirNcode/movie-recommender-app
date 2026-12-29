@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getSafeNext } from '@/lib/safe-next'
+import { HOME_PATH, pathAfterLogin } from '@/lib/routes'
 import { createClient } from '@/lib/supabase/server'
 
 function getErrorUrl(origin: string, next: string, error: string): URL {
@@ -10,14 +10,14 @@ function getErrorUrl(origin: string, next: string, error: string): URL {
   }
   const url = new URL('/login', origin)
   url.searchParams.set('error', error)
-  if (next !== '/') url.searchParams.set('next', next)
+  if (next !== HOME_PATH) url.searchParams.set('next', next)
   return url
 }
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url)
   const code = requestUrl.searchParams.get('code')
-  const next = getSafeNext(requestUrl.searchParams.get('next'))
+  const next = pathAfterLogin(requestUrl.searchParams.get('next'))
 
   if (!code) {
     return NextResponse.redirect(getErrorUrl(requestUrl.origin, next, 'missing_code'))
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(getErrorUrl(requestUrl.origin, next, 'oauth_callback_failed'))
   }
 
-  if (next === '/' || next === '/onboarding') {
+  if (next === HOME_PATH || next === '/onboarding') {
     const {
       data: { user },
     } = await supabase.auth.getUser()
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
     }
 
     if (next === '/onboarding') {
-      return NextResponse.redirect(new URL('/', requestUrl.origin))
+      return NextResponse.redirect(new URL(HOME_PATH, requestUrl.origin))
     }
   }
 

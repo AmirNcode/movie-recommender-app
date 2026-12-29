@@ -1,5 +1,6 @@
 'use client';
 
+import { CloudOff } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
@@ -101,28 +102,37 @@ export function OutboxProvider({ userId, children }: { userId: string; children:
   return (
     <OutboxContext.Provider value={value}>
       {children}
-      <OutboxNotice state={state} onRetry={outbox.flush} />
     </OutboxContext.Provider>
   );
 }
 
-function OutboxNotice({ state, onRetry }: { state: OutboxState; onRetry: () => Promise<void> }) {
+/** Says when swipes are not being saved, and what to do about it. */
+export function OutboxNotice() {
+  const { state, flush } = useOutbox();
   const pathname = usePathname();
   const swipes = `${state.waiting} ${state.waiting === 1 ? 'swipe' : 'swipes'}`;
   const showing = state.waiting > 0 && state.problem !== 'none';
 
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4">
+    <div role="status">
       {showing && (
-        <div className="pointer-events-auto flex items-center gap-4 rounded-lg bg-white px-4 py-3 text-sm text-black">
+        <div className="pointer-events-auto flex items-center gap-3 rounded-button bg-ink pl-4 text-ground">
+          <CloudOff aria-hidden size={20} className="shrink-0" />
           {state.problem === 'signed_out' ? (
-            <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="font-semibold underline">
+            <Link
+              href={`/login?next=${encodeURIComponent(pathname)}`}
+              className="flex min-h-11 items-center pr-4 font-semibold underline underline-offset-4"
+            >
               Sign in to save {swipes}
             </Link>
           ) : (
             <>
               <span>{swipes} not saved</span>
-              <button type="button" onClick={() => void onRetry()} className="min-h-11 font-semibold underline">
+              <button
+                type="button"
+                onClick={() => void flush()}
+                className="min-h-11 px-4 font-semibold underline underline-offset-4"
+              >
                 Retry
               </button>
             </>

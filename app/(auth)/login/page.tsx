@@ -6,12 +6,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'motion/react';
 import { Loader2, Film } from 'lucide-react';
 import { login } from '@/actions/auth';
-import { getSafeNext } from '@/lib/safe-next';
+import { HOME_PATH, pathAfterLogin } from '@/lib/routes';
 import { createClient } from '@/lib/supabase/client';
 
 function readNextFromLocation(): string {
-  if (typeof window === 'undefined') return '/';
-  return getSafeNext(new URLSearchParams(window.location.search).get('next'));
+  if (typeof window === 'undefined') return HOME_PATH;
+  return pathAfterLogin(new URLSearchParams(window.location.search).get('next'));
 }
 
 /** Shown when /auth/callback could not sign the user in from an email link or Google. */

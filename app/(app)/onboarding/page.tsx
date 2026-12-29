@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { HOME_PATH } from '@/lib/routes';
 import type { ReactNode } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -63,7 +64,7 @@ export default function OnboardingPage() {
         return;
       }
       if (status.data) {
-        router.replace('/');
+        router.replace(HOME_PATH);
         return;
       }
 
@@ -117,7 +118,7 @@ export default function OnboardingPage() {
       return;
     }
 
-    window.location.assign('/');
+    window.location.assign(HOME_PATH);
   }, [movies, ratings]);
 
   if (isLoading) {
@@ -193,7 +194,7 @@ export default function OnboardingPage() {
         <footer className="mt-6 flex gap-3">
           <button
             type="button"
-            onClick={() => router.push('/')}
+            onClick={() => router.push(HOME_PATH)}
             className="h-12 flex-1 rounded-2xl border border-white/15 text-sm font-bold uppercase tracking-wide text-white/75 transition-colors hover:bg-white/10"
           >
             Skip

@@ -1,7 +1,53 @@
 @import "tailwindcss";
 
+/* Every colour, typeface and corner of the app. Components use these names. */
 @theme {
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-serif), ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --color-ground: #0f0a0a;
+  --color-bar: #171011;
+  --color-surface: #221718;
+  --color-raised: #392829;
+  --color-ink: #f7ede3;
+  --color-muted: #bdaca3;
+  /* Only for: want to watch (or the main button), loved, and "you are here". */
+  --color-red: #c1121f;
+
+  --radius-card: 24px;
+  --radius-button: 16px;
+  --radius-poster: 12px;
+
+  --animate-carpet: carpet 220ms ease-out;
+  @keyframes carpet {
+    from {
+      transform: scaleY(0);
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-sofia-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-title: var(--font-sofia-condensed), var(--font-sofia-sans), ui-sans-serif, sans-serif;
+  /* For the screens that are not rebuilt yet. */
+  --font-serif: var(--font-title);
+  --font-mono: var(--font-sans);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-ground);
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Room for the tab bar, for anything that must stay above it. */
+.with-tabs {
+  --tabs-height: calc(84px + env(safe-area-inset-bottom));
 }

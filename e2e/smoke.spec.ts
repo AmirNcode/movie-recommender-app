@@ -14,7 +14,7 @@ test('login, swipe, watchlist, logout', async ({ page }) => {
   await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Log In' }).click();
 
-  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/swipe$/, { timeout: 15_000 });
   await page.goto('/onboarding');
   await expect(page).toHaveURL(/\/onboarding$/, { timeout: 15_000 });
   await expect(page.getByRole('heading', { name: 'Rate a few familiar movies' })).toBeVisible();
