@@ -19,7 +19,7 @@ export default function SwipePage() {
 
 async function loadStart(): Promise<SwipeStart> {
   const [movies, preferences] = await Promise.all([loadMovies(), getPreferences().catch(() => null)]);
-  return { movies, genres: preferences?.ok ? preferences.data.genres : [] };
+  return { movies, ratings: preferences?.ok ? preferences.data.ratings : [], genres: preferences?.ok ? preferences.data.genres : [] };
 }
 
 async function loadMovies(): Promise<SwipeStart['movies']> {

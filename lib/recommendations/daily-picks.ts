@@ -1,4 +1,5 @@
 import 'server-only';
+import { isScore } from '../ratings';
 
 import { CARD_COLUMNS, toMovieCard } from '@/lib/movie-card';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -103,7 +104,7 @@ async function readDecisions(admin: Admin, userId: string, ids: number[]): Promi
     admin.from('watchlists').select('tmdb_movie_id').eq('user_id', userId).in('tmdb_movie_id', ids),
     admin
       .from('swipe_events')
-      .select('tmdb_movie_id, action, client_op_id, undo_snapshot')
+      .select('tmdb_movie_id, action, score, client_op_id, undo_snapshot')
       .eq('user_id', userId)
       .in('tmdb_movie_id', ids)
       .order('created_at', { ascending: false }),
@@ -119,7 +120,7 @@ async function readDecisions(admin: Admin, userId: string, ids: number[]): Promi
     seen.add(id);
     if (event.action === 'unwatched') continue;
     if (event.action === 'want_to_watch' ? !wanted.has(id) : !swiped.has(id)) continue;
-    decisions.set(id, { action: event.action, opId: event.undo_snapshot ? event.client_op_id : null });
+    decisions.set(id, { action: isScore(event.score) ? event.score : event.action, opId: event.undo_snapshot ? event.client_op_id : null });
   }
   for (const id of wanted) {
     if (!decisions.has(id)) decisions.set(id, { action: 'want_to_watch', opId: null });

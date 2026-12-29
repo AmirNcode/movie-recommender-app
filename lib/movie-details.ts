@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/supabase';
+import { isScore } from './ratings';
 import type { MovieCard, Rating, Decision } from '@/types/cards';
 import { CARD_COLUMNS, toMovieCard, isMovieId } from './movie-card';
 
@@ -25,7 +26,7 @@ export async function loadMovieDetails(client: SupabaseClient<Database>, tmdbId:
       .limit(1)
       .maybeSingle()
       .throwOnError(),
-    client.from('swipe_states').select('latest_action').eq('tmdb_movie_id', tmdbId).maybeSingle().throwOnError(),
+    client.from('swipe_states').select('latest_action, score').eq('tmdb_movie_id', tmdbId).maybeSingle().throwOnError(),
     client
       .from('daily_picks')
       .select('reason')
@@ -51,7 +52,7 @@ export async function loadMovieDetails(client: SupabaseClient<Database>, tmdbId:
       : null);
   if (!card) return null;
   const last = state.data?.latest_action;
-  const rating = last === 'watched' || last === 'disliked' || last === 'loved' ? last : null;
+  const rating = isScore(state.data?.score) ? state.data.score : last === 'meh' || last === 'watched' || last === 'disliked' || last === 'loved' ? last : null;
   // History survives a removal. Only a current state or list row is actionable.
   const recent = event.data?.action;
   const action = recent === 'want_to_watch' ? saved.data && recent : last && recent;
@@ -62,7 +63,7 @@ export async function loadMovieDetails(client: SupabaseClient<Database>, tmdbId:
     reason: pick.data?.reason ?? saved.data?.recommendation_reason ?? event.data?.recommendation_reason ?? null,
     decision:
       action && action !== 'unwatched'
-        ? { action, opId: event.data?.undo_snapshot ? event.data.client_op_id : null }
+        ? { action: isScore(event.data?.score) ? event.data.score : action, opId: event.data?.undo_snapshot ? event.data.client_op_id : null }
         : null,
   };
 }

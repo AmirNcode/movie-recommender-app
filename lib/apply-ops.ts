@@ -1,4 +1,5 @@
 import 'server-only';
+import { ratingArgs } from './ratings';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
@@ -37,7 +38,7 @@ async function applyOne(client: Client, op: OutboxOp): Promise<OpResult['status'
 function call(client: Client, op: OutboxOp) {
   switch (op.kind) {
     case 'act':
-      return client.rpc('record_card_action', { p_op_id: op.id, p_tmdb_movie_id: op.tmdbId, p_action: op.action });
+      return client.rpc('record_card_action', { p_op_id: op.id, p_tmdb_movie_id: op.tmdbId, ...ratingArgs(op.action) });
     case 'undo':
       // 'not_found' and 'superseded' are answers, not errors: nothing is left to do.
       // An undo needs no id of its own: a second one finds nothing to reverse.

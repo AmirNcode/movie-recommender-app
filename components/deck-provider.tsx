@@ -25,6 +25,8 @@ type DeckValue = {
   /** Starts over with new movies, after the filter changed or loading failed. */
   reload: () => Promise<void>;
   /** The genre filter, once known. */
+  ratings: string[];
+  setRatings: (ratings: string[]) => void;
   genres: number[] | null;
   setGenres: (genres: number[]) => void;
 };
@@ -41,6 +43,7 @@ export function useDeck(): DeckValue {
 export function DeckProvider({ children }: { children: ReactNode }) {
   const { act: save, forget: forgetSaved, undo: reverse, flush, pendingMovieIds } = useOutbox();
   const [deck, setDeck] = useState<DeckState>(emptyDeck);
+  const [ratings, setRatings] = useState<string[]>([]);
   const [genres, setGenres] = useState<number[] | null>(null);
   const [load, setLoad] = useState<'idle' | 'running' | 'done' | 'failed'>('idle');
   // What the latest event left, for events that follow before the next render.
@@ -123,7 +126,7 @@ export function DeckProvider({ children }: { children: ReactNode }) {
   );
 
   const reload = useCallback(() => {
-    update({ ...latest.current, movies: [] });
+    update({ ...latest.current, movies: [], history: [] });
     return fetchMore();
   }, [fetchMore, update]);
 
@@ -141,8 +144,10 @@ export function DeckProvider({ children }: { children: ReactNode }) {
       reload,
       genres,
       setGenres,
+      ratings,
+      setRatings,
     };
-  }, [act, forget, deck, genres, load, reload, start, undo, undoOne]);
+  }, [act, forget, deck, genres, ratings, load, reload, start, undo, undoOne]);
 
   return <DeckContext.Provider value={value}>{children}</DeckContext.Provider>;
 }

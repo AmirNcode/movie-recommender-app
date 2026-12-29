@@ -1,4 +1,5 @@
 'use client';
+import { category } from '@/lib/ratings';
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -20,9 +21,10 @@ const LABELS = { left: 'Not for me', up: 'Seen it', right: 'Want to watch' };
 /** After a choice, so that a double tap does not also decide on the next pick. */
 const LOCK_MS = 300;
 
-const DIRECTIONS: Record<CardAction, Direction> = {
+const DIRECTIONS: Record<Exclude<CardAction, number>, Direction> = {
   not_interested: 'left',
   want_to_watch: 'right',
+  meh: 'up',
   disliked: 'up',
   watched: 'up',
   loved: 'up',
@@ -148,13 +150,13 @@ function Pick({ pick }: { pick: DailyPick }) {
       <ActionBar
         allowed={ALLOWED}
         labels={LABELS}
-        chosen={decided && DIRECTIONS[decided]}
+        chosen={decided && DIRECTIONS[category(decided)]}
         onAction={onAction}
       />
       <RatingSheet
         open={isRating}
         movieTitle={pick.title}
-        current={decided && DIRECTIONS[decided] === 'up' ? (decided as Rating) : null}
+        current={decided && DIRECTIONS[category(decided)] === 'up' ? (decided as Rating) : null}
         onRate={(rating) => {
           setIsRating(false);
           save(rating);

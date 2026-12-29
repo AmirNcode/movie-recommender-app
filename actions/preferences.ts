@@ -1,5 +1,6 @@
 'use server';
 
+import { MPA_RATINGS } from '@/lib/mpa.mjs';
 import { createClient } from '@/lib/supabase/server';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
@@ -9,7 +10,7 @@ import { isPro } from '@/lib/billing';
 import type { ActionResult } from '@/types/actions';
 import type { UserPreferences } from '@/types/preferences';
 
-const DEFAULT_PREFERENCES: UserPreferences = { genres: [], yearFrom: null, yearTo: null, minVote: null };
+const DEFAULT_PREFERENCES: UserPreferences = { genres: [], ratings: [], yearFrom: null, yearTo: null, minVote: null };
 
 export async function getPreferences(): Promise<ActionResult<UserPreferences>> {
   const supabase = await createClient();
@@ -36,7 +37,7 @@ export async function getPreferences(): Promise<ActionResult<UserPreferences>> {
   try {
     const { data, error } = await supabase
       .from('user_preferences')
-      .select('genres, year_from, year_to, min_vote')
+      .select('genres, mpa_ratings, year_from, year_to, min_vote')
       .eq('user_id', user.id)
       .maybeSingle();
 
@@ -51,6 +52,7 @@ export async function getPreferences(): Promise<ActionResult<UserPreferences>> {
       ok: true,
       data: {
         genres: data.genres ?? [],
+        ratings: data.mpa_ratings ?? [],
         yearFrom: data.year_from,
         yearTo: data.year_to,
         minVote: data.min_vote,
@@ -105,7 +107,8 @@ function cleanProFilters(
  */
 export async function setPreferences(
   genres: number[],
-  proFilters: ProFilters = {}
+  proFilters: ProFilters = {},
+  ratings: string[] = []
 ): Promise<ActionResult<UserPreferences>> {
   const supabase = await createClient();
   const {
@@ -132,6 +135,10 @@ export async function setPreferences(
     return { ok: false, code: 'validation', message: 'Invalid genre selection.' };
   }
 
+  if (!Array.isArray(ratings) || ratings.some((value) => !MPA_RATINGS.includes(value))) {
+    return { ok: false, code: 'validation', message: 'Invalid film rating.' };
+  }
+  const cleanRatings = MPA_RATINGS.filter((value) => ratings.includes(value));
   const cleanGenres = Array.from(new Set(genres.filter((id) => Number.isInteger(id) && isValidGenreId(id))));
 
   // Pro-gate the decade/rating filters. Non-Pro callers persist nulls regardless
@@ -157,6 +164,7 @@ export async function setPreferences(
         {
           user_id: user.id,
           genres: cleanGenres,
+          mpa_ratings: cleanRatings,
           year_from: proValues.yearFrom,
           year_to: proValues.yearTo,
           min_vote: proValues.minVote,
@@ -187,6 +195,7 @@ export async function setPreferences(
       ok: true,
       data: {
         genres: cleanGenres,
+        ratings: cleanRatings,
         yearFrom: proValues.yearFrom,
         yearTo: proValues.yearTo,
         minVote: proValues.minVote,

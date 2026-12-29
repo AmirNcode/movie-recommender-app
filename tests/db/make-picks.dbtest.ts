@@ -1,3 +1,4 @@
+import { ratingArgs } from '../../lib/ratings';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadPicks } from '@/lib/recommendations/daily-picks';
@@ -23,7 +24,7 @@ async function act(action: CardAction, movies: number[]) {
     const { error } = await user.client.rpc('record_card_action', {
       p_op_id: randomUUID(),
       p_tmdb_movie_id: movie,
-      p_action: action,
+      ...ratingArgs(action),
     });
     expect(error).toBeNull();
   }

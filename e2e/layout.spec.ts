@@ -9,7 +9,10 @@ test('keyboard deck, reduced motion and responsive controls', async ({ page }) =
   const first = await top.innerText();
   for (const key of ['ArrowLeft', 'u', 'ArrowUp', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight']) {
     await page.keyboard.press(key);
-    if (key === 'ArrowUp') await page.getByRole('button', { name: 'Loved', exact: true }).click();
+    if (key === 'ArrowUp') {
+      await page.getByRole('slider').press('End');
+      await page.getByRole('button', { name: 'Save rating' }).click();
+    }
     await page.waitForTimeout(375);
     if (key === 'u') await expect(top).toHaveText(first);
     expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);

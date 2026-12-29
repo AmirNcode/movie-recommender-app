@@ -5,6 +5,7 @@
  *
  * Usage: npm run db:seed:real
  */
+import { usRating } from '../lib/mpa.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { assertLocalUrl, loadLocalEnv } from './local-env.mjs';
 
@@ -35,12 +36,13 @@ const rows = [];
 const ids = [...popular.keys()];
 for (let i = 0; i < ids.length; i += 10) {
   const details = await Promise.all(
-    ids.slice(i, i + 10).map((id) => tmdb(`/movie/${id}`, { append_to_response: 'credits' }))
+    ids.slice(i, i + 10).map((id) => tmdb(`/movie/${id}`, { append_to_response: 'credits,release_dates' }))
   );
   for (const movie of details) {
     rows.push({
       tmdb_movie_id: movie.id,
       title: movie.title,
+      mpa_rating: usRating(movie.release_dates?.results),
       year: Number.parseInt(movie.release_date?.slice(0, 4), 10) || null,
       director: movie.credits?.crew?.find((person) => person.job === 'Director')?.name ?? null,
       genre: movie.genres?.map((genre) => genre.name).join(', ') || null,

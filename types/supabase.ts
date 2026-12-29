@@ -181,6 +181,7 @@ export type Database = {
           director: string | null
           embedding: string | null
           genre: string | null
+          mpa_rating: string | null
           original_language: string | null
           pool_rank: number | null
           popularity: number | null
@@ -204,6 +205,7 @@ export type Database = {
           director?: string | null
           embedding?: string | null
           genre?: string | null
+          mpa_rating?: string | null
           original_language?: string | null
           pool_rank?: number | null
           popularity?: number | null
@@ -227,6 +229,7 @@ export type Database = {
           director?: string | null
           embedding?: string | null
           genre?: string | null
+          mpa_rating?: string | null
           original_language?: string | null
           pool_rank?: number | null
           popularity?: number | null
@@ -407,6 +410,7 @@ export type Database = {
           movie_year: number | null
           poster_url: string | null
           recommendation_reason: string | null
+          score: number | null
           source: string | null
           tmdb_movie_id: number
           undo_snapshot: Json | null
@@ -424,6 +428,7 @@ export type Database = {
           movie_year?: number | null
           poster_url?: string | null
           recommendation_reason?: string | null
+          score?: number | null
           source?: string | null
           tmdb_movie_id: number
           undo_snapshot?: Json | null
@@ -441,6 +446,7 @@ export type Database = {
           movie_year?: number | null
           poster_url?: string | null
           recommendation_reason?: string | null
+          score?: number | null
           source?: string | null
           tmdb_movie_id?: number
           undo_snapshot?: Json | null
@@ -452,6 +458,7 @@ export type Database = {
         Row: {
           id: string
           latest_action: Database["public"]["Enums"]["swipe_action"]
+          score: number | null
           tmdb_movie_id: number
           updated_at: string
           user_id: string
@@ -459,6 +466,7 @@ export type Database = {
         Insert: {
           id?: string
           latest_action: Database["public"]["Enums"]["swipe_action"]
+          score?: number | null
           tmdb_movie_id: number
           updated_at?: string
           user_id: string
@@ -466,6 +474,7 @@ export type Database = {
         Update: {
           id?: string
           latest_action?: Database["public"]["Enums"]["swipe_action"]
+          score?: number | null
           tmdb_movie_id?: number
           updated_at?: string
           user_id?: string
@@ -517,6 +526,7 @@ export type Database = {
         Row: {
           genres: number[]
           min_vote: number | null
+          mpa_ratings: string[]
           updated_at: string
           user_id: string
           year_from: number | null
@@ -525,6 +535,7 @@ export type Database = {
         Insert: {
           genres?: number[]
           min_vote?: number | null
+          mpa_ratings?: string[]
           updated_at?: string
           user_id: string
           year_from?: number | null
@@ -533,6 +544,7 @@ export type Database = {
         Update: {
           genres?: number[]
           min_vote?: number | null
+          mpa_ratings?: string[]
           updated_at?: string
           user_id?: string
           year_from?: number | null
@@ -649,6 +661,7 @@ export type Database = {
           genre: string
           poster_url: string
           rating: Database["public"]["Enums"]["swipe_action"]
+          score: number
           sort_at: string
           synopsis: string
           title: string
@@ -664,6 +677,15 @@ export type Database = {
           want: number
         }[]
       }
+      import_trial_action: {
+        Args: {
+          p_action: Database["public"]["Enums"]["swipe_action"]
+          p_op_id: string
+          p_score?: number
+          p_tmdb_movie_id: number
+        }
+        Returns: string
+      }
       match_candidates: {
         Args: { p_count?: number; p_query: string; p_user_id: string }
         Returns: {
@@ -677,19 +699,16 @@ export type Database = {
           year: number
         }[]
       }
-      rebuild_movie_pool: { Args: { p_tmdb_ids: number[] }; Returns: number }
-      import_trial_action: {
-        Args: {
-          p_action: Database["public"]["Enums"]["swipe_action"]
-          p_op_id: string
-          p_tmdb_movie_id: number
-        }
-        Returns: string
+      matches_movie_filters: {
+        Args: { p_genre: string; p_rating: string; p_user: string }
+        Returns: boolean
       }
+      rebuild_movie_pool: { Args: { p_tmdb_ids: number[] }; Returns: number }
       record_card_action: {
         Args: {
           p_action: Database["public"]["Enums"]["swipe_action"]
           p_op_id: string
+          p_score?: number
           p_tmdb_movie_id: number
         }
         Returns: string
@@ -731,6 +750,7 @@ export type Database = {
         | "disliked"
         | "want_to_watch"
         | "not_interested"
+        | "meh"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -865,6 +885,7 @@ export const Constants = {
         "disliked",
         "want_to_watch",
         "not_interested",
+        "meh",
       ],
     },
   },

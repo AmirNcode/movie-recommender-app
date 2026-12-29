@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Sheet } from '@/components/ui/sheet';
-import { RatingButtons } from '@/components/deck/rating-sheet';
+import { RatingSlider } from '@/components/deck/rating-sheet';
 import type { LibraryEntry } from '@/types/shelf';
 import type { Rating } from '@/types/cards';
 export function EntrySheet({
@@ -14,7 +14,7 @@ export function EntrySheet({
 }) {
   return (
     <Sheet open title={entry.title} onClose={close}>
-      <RatingButtons current={entry.rating} onRate={change} />
+      <RatingSlider current={entry.rating} onRate={change} />
       <Link
         href={'/movie/' + entry.tmdbId}
         onClick={close}

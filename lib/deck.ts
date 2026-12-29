@@ -39,11 +39,17 @@ export async function refillDeck(userId: string, limit = deliverBatchSize): Prom
 }
 
 async function readCards(userId: string, limit: number): Promise<MovieCard[]> {
-  const movies = await getActiveQueueForUser(userId, limit);
+  // A stale queue can survive a failed discard or a concurrent refill.
+  const [queued, filters] = await Promise.all([getActiveQueueForUser(userId, limit), getQueueFilterArgs(userId)]);
+  const movies = queued.filter((movie) =>
+    (!filters.ratings.length || filters.ratings.includes(movie.mpaRating ?? '')) &&
+    (!filters.genres || movie.genre.split(', ').some((genre) => filters.genres?.includes(genre)))
+  );
   return movies.map((movie) =>
     toMovieCard({
       tmdb_movie_id: movie.tmdbId,
       title: movie.title,
+      mpa_rating: movie.mpaRating,
       year: movie.year,
       director: movie.director,
       genre: movie.genre,
@@ -165,6 +171,8 @@ async function fillQueueForUser(userId: string, minimumToAdd: number): Promise<v
 
   // Local fixtures should never start a live discovery job.
   if (process.env.NEXT_DIST_DIR === '.next-local') return;
+  const filters = await getQueueFilterArgs(userId);
+  if (filters.ratings.length || filters.genres) return;
   logger.warn('POOL_EXHAUSTED', {
     userId,
     requested: minimumToAdd,

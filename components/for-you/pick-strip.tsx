@@ -1,14 +1,16 @@
 'use client';
+import { category } from '@/lib/ratings';
 
-import { Bookmark, Heart, ThumbsDown, ThumbsUp, X, type LucideIcon } from 'lucide-react';
+import { Bookmark, Minus, Heart, ThumbsDown, ThumbsUp, X, type LucideIcon } from 'lucide-react';
 import { Poster } from '@/components/ui/poster';
 import { cn } from '@/lib/utils';
 import type { CardAction } from '@/types/cards';
 import type { DailyPick } from '@/types/picks';
 
-const MARKS: Record<CardAction, { label: string; Icon: LucideIcon }> = {
+const MARKS: Record<Exclude<CardAction, number>, { label: string; Icon: LucideIcon }> = {
   want_to_watch: { label: 'on your list', Icon: Bookmark },
   not_interested: { label: 'not for you', Icon: X },
+  meh: { label: 'seen, meh', Icon: Minus },
   disliked: { label: 'seen, disliked', Icon: ThumbsDown },
   watched: { label: 'seen, liked', Icon: ThumbsUp },
   loved: { label: 'seen, loved', Icon: Heart },
@@ -29,7 +31,7 @@ export function PickStrip({
   return (
     <ul aria-label="Today's five" className="flex shrink-0 justify-center gap-2">
       {picks.map((pick) => {
-        const mark = pick.decision && MARKS[pick.decision.action];
+        const mark = pick.decision && MARKS[category(pick.decision.action)];
         const isCurrent = pick.position === current?.position;
         return (
           <li key={pick.position}>

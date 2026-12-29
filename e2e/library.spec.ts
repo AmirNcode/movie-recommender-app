@@ -49,13 +49,16 @@ test('lists, ratings, removal and server search', async ({ page }) => {
     )
     .toBe('not_interested');
   await button('Classic 60').click();
-  await button('Loved').click();
+  await page.getByRole('slider').press('End');
+  await button('Save rating').click();
   await page.getByText('Seen 1').click();
   await expect(page).toHaveURL('/library?list=seen');
   await page.reload();
-  await button('Classic 60, Loved').click();
-  await button('Liked').click();
-  await button('Classic 60, Liked').click();
+  await button('Classic 60, Loved · 5/5').click();
+  await page.getByRole('slider').press('ArrowLeft');
+  await page.getByRole('slider').press('ArrowLeft');
+  await button('Save rating').click();
+  await button('Classic 60, Liked · 4/5').click();
   await button('Remove').click();
   await expect(page.getByText('Seen 0')).toBeVisible();
   await expect(page).toHaveURL('/library?list=seen');

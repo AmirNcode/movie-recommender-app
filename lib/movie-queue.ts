@@ -15,6 +15,7 @@ type QueueRowWithMovie = Pick<QueueRow, 'id' | 'tmdb_movie_id' | 'queue_rank' | 
 function mapCacheRow(row: CacheRow): CachedMovie {
   return {
     tmdbId: row.tmdb_movie_id,
+    mpaRating: row.mpa_rating,
     title: row.title,
     year: row.year ?? 0,
     director: row.director ?? 'Unknown Director',
@@ -65,6 +66,7 @@ export async function upsertMoviesCache(movies: CachedMovie[]): Promise<void> {
 
   const payload = movies.map((movie) => ({
     tmdb_movie_id: movie.tmdbId,
+    mpa_rating: movie.mpaRating,
     title: movie.title,
     year: movie.year || null,
     director: movie.director || null,

@@ -20,6 +20,9 @@ import {
   joinMovieNight,
   voteMovieNight,
 } from '@/actions/movie-night';
+import { FilterSheet } from '@/components/filter-sheet';
+import { useDeck } from '@/components/deck-provider';
+import { getPreferences } from '@/actions/preferences';
 import { Deck } from '@/components/deck/deck';
 import { Providers } from '@/components/movie/providers';
 import { MOVIE_NIGHT_CODE_LENGTH } from '@/lib/movie-night';
@@ -29,6 +32,24 @@ type Phase = 'lobby' | 'waiting' | 'swiping' | 'done' | 'matched' | 'expired';
 
 export default function MovieNightPage() {
   const router = useRouter();
+  const deck = useDeck();
+  const { genres, ratings, setGenres, setRatings } = deck;
+  const [filterError, setFilterError] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  useEffect(() => {
+    if (genres !== null) return;
+    let active = true;
+    void getPreferences().then((result) => {
+      if (!active) return;
+      if (!result.ok) {
+        setFilterError(true);
+        return;
+      }
+      setGenres(result.data.genres);
+      setRatings(result.data.ratings);
+    }).catch(() => { if (active) setFilterError(true); });
+    return () => { active = false; };
+  }, [genres, setGenres, setRatings]);
 
   const [phase, setPhase] = useState<Phase>('lobby');
   const [nightId, setNightId] = useState<string | null>(null);
@@ -106,7 +127,7 @@ export default function MovieNightPage() {
                 void goToMatch(next.matched_tmdb_id);
               } else if (next.status === 'active' && phaseRef.current === 'waiting') {
                 void loadDeck(id).then((snap) => {
-                  if (snap) setPhase('swiping');
+                  if (snap?.cards.length) setPhase('swiping');
                 });
               } else if (next.status === 'expired') {
                 setPhase('expired');
@@ -271,6 +292,24 @@ export default function MovieNightPage() {
               </p>
             </div>
 
+            <div className="w-full space-y-2 text-center">
+              <button type="button" disabled={busy || genres === null} className="min-h-12 w-full rounded-button bg-raised px-4 font-bold"
+                onClick={() => setFilterOpen(true)}>
+                Genres &amp; ratings{ratings.length ? ' · ' + ratings.join(', ') : ''}
+                {genres?.length ? ' · ' + genres.length + ' selected genres' : ''}
+              </button>
+              {filterError && <p role="alert">Couldn’t load filters. Refresh to try again.</p>}
+              <p className="text-sm text-muted">Your Swipe filters also apply here. Each movie must match both players’ filters when you join.</p>
+              <FilterSheet open={filterOpen} genres={genres ?? []} ratings={ratings}
+                onClose={() => setFilterOpen(false)}
+                onSaved={(ids, allowed) => {
+                  setGenres(ids);
+                  setRatings(allowed);
+                  setFilterOpen(false);
+                  void deck.reload();
+                }} />
+            </div>
+
             <button
               onClick={() => void handleCreate()}
               disabled={busy}
@@ -338,7 +377,14 @@ export default function MovieNightPage() {
               allowed={new Set(['left', 'right'])}
               labels={{ left: 'No', right: 'Yes' }}
               onAction={(_, direction) => void vote(direction === 'right')}
-              empty={<p>No more movies</p>}
+              empty={<div className="space-y-4 text-center">
+                <p>No movies match both players’ filters and viewing histories.</p>
+                <button className="min-h-12 rounded-button bg-raised px-4" onClick={() => {
+                  setNightId(null);
+                  setPhase('lobby');
+                  setFilterOpen(true);
+                }}>Review filters</button>
+              </div>}
             />
           </div>
         )}

@@ -1,3 +1,4 @@
+import { ratingArgs } from '../../lib/ratings';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadLibrary } from '@/lib/shelf';
@@ -14,7 +15,7 @@ async function act(user: User, movie: number, ...actions: CardAction[]) {
     const { error } = await user.client.rpc('record_card_action', {
       p_op_id: randomUUID(),
       p_tmdb_movie_id: movie,
-      p_action: action,
+      ...ratingArgs(action),
     });
     expect(error).toBeNull();
   }
@@ -170,5 +171,35 @@ it('deals Movie Night cards that someone wants to watch, but not ones already ra
     expect(dealt).not.toContain(dismissed);
   } finally {
     await admin.from('movies_cache').delete().in('tmdb_movie_id', [wanted, wantedByGuest, rated, dismissed]);
+  }
+});
+
+it('requires both players’ allowed ratings and genres, rejecting unknown certificates', async () => {
+  const [host, guest] = await Promise.all([createTestUser(), createTestUser()]);
+  await admin.from('user_preferences').insert([
+    { user_id: host.id, genres: [16], mpa_ratings: ['G', 'PG'] },
+    { user_id: guest.id, genres: [], mpa_ratings: ['PG', 'PG-13'] },
+  ]).throwOnError();
+  const movies = ['G', 'PG', 'PG-13', null, 'PG'].map((rating, i) => ({
+    tmdb_movie_id: 700201 + i,
+    title: 'Filter fixture ' + i,
+    mpa_rating: rating,
+    genre: i === 4 ? 'Drama' : 'Family, Animation',
+    poster_url: 'https://image.tmdb.org/t/p/w500/x.jpg',
+    popularity: 99999,
+  }));
+  await admin.from('movies_cache').insert(movies).throwOnError();
+  try {
+    const { data: night } = await admin.from('movie_nights').insert({
+      code: randomUUID().slice(0, 6).toUpperCase(), host_id: host.id, guest_id: guest.id, status: 'active',
+    }).select('id').single().throwOnError();
+    await admin.rpc('fill_movie_night_cards', {
+      p_night_id: night.id, p_host: host.id, p_guest: guest.id, p_count: 30,
+    }).throwOnError();
+    const { data } = await admin.from('movie_night_cards').select('tmdb_movie_id')
+      .eq('night_id', night.id).in('tmdb_movie_id', movies.map((m) => m.tmdb_movie_id)).throwOnError();
+    expect(data).toEqual([{ tmdb_movie_id: 700202 }]);
+  } finally {
+    await admin.from('movies_cache').delete().in('tmdb_movie_id', movies.map((m) => m.tmdb_movie_id)).throwOnError();
   }
 });

@@ -4,24 +4,27 @@ import { Check, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { setPreferences } from '@/actions/preferences';
 import { Sheet } from '@/components/ui/sheet';
+import { MPA_RATINGS } from '@/lib/mpa.mjs';
 import { TMDB_GENRES } from '@/lib/tmdb-genres';
 
 type Props = {
   genres: number[];
+  ratings: string[];
   /** Runs after the choice is saved. */
-  onSaved: (genres: number[]) => void;
+  onSaved: (genres: number[], ratings: string[]) => void;
 };
 
 export function FilterSheet({ open, onClose, ...form }: Props & { open: boolean; onClose: () => void }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Genres">
+    <Sheet open={open} onClose={onClose} title="Filters">
       {/* A new form each time, so that a choice that was not saved is forgotten. */}
       <FilterForm key={String(open)} {...form} />
     </Sheet>
   );
 }
 
-function FilterForm({ genres, onSaved }: Props) {
+function FilterForm({ genres, ratings, onSaved }: Props) {
+  const [allowed, setAllowed] = useState(ratings);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set(genres));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,14 +35,14 @@ function FilterForm({ genres, onSaved }: Props) {
     setSelected(next);
   }
 
-  async function save(ids: number[]) {
+  async function save(ids: number[], certificates = allowed) {
     if (isSaving) return;
     setIsSaving(true);
     setError(null);
-    const result = await setPreferences(ids).catch(() => null);
+    const result = await setPreferences(ids, {}, certificates).catch(() => null);
     setIsSaving(false);
-    if (result?.ok) onSaved(result.data.genres);
-    else setError(result?.message ?? 'Your genres were not saved. Check your connection and try again.');
+    if (result?.ok) onSaved(result.data.genres, result.data.ratings);
+    else setError(result?.message ?? 'Your filters were not saved. Check your connection and try again.');
   }
 
   return (
@@ -49,9 +52,22 @@ function FilterForm({ genres, onSaved }: Props) {
         void save([...selected]);
       }}
     >
-      <p className="text-muted">Pick the ones you want to see. With none picked, you see everything.</p>
+      <fieldset>
+        <legend className="font-bold">US film ratings (MPA)</legend>
+        <p className="mt-1 text-sm text-muted">Choose every rating you allow. Leave blank for all, including unrated movies.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {MPA_RATINGS.map((rating) => (
+            <label key={rating} className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-button bg-raised px-3 font-bold has-checked:bg-ink has-checked:text-ground has-focus-visible:outline-2">
+              <input type="checkbox" className="sr-only" checked={allowed.includes(rating)}
+                onChange={() => setAllowed(allowed.includes(rating) ? allowed.filter((r) => r !== rating) : [...allowed, rating])} />
+              {allowed.includes(rating) && <Check aria-hidden size={15} />}
+              {rating}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <fieldset className="mt-4 flex flex-wrap gap-2">
-        <legend className="sr-only">Genres</legend>
+        <legend className="mb-2 font-bold">Genres <span className="font-normal text-muted">· Leave blank for all</span></legend>
         {TMDB_GENRES.map(({ id, name }) => (
           <label
             key={id}
@@ -72,7 +88,7 @@ function FilterForm({ genres, onSaved }: Props) {
       <div className="sticky bottom-0 mt-3 flex gap-2 bg-surface pt-3 pb-1">
         <button
           type="button"
-          onClick={() => void save([])}
+          onClick={() => void save([], [])}
           className="min-h-13 flex-1 rounded-button bg-raised font-semibold"
         >
           Clear all

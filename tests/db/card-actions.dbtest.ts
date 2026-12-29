@@ -1,3 +1,4 @@
+import { ratingArgs } from '../../lib/ratings';
 import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -19,7 +20,7 @@ beforeAll(async () => {
 afterAll(deleteTestUsers);
 
 const record = (movie: number, action: CardAction, op = randomUUID(), client = user.client) =>
-  client.rpc('record_card_action', { p_op_id: op, p_tmdb_movie_id: movie, p_action: action });
+  client.rpc('record_card_action', { p_op_id: op, p_tmdb_movie_id: movie, ...ratingArgs(action) });
 const undo = (op: string, client = user.client) => client.rpc('undo_card_action', { p_op_id: op });
 
 async function rows(movie: number) {
@@ -291,4 +292,23 @@ it('leaves the function the live app uses working', async () => {
   expect(error).toBeNull();
   expect(data).toBe(true);
   expect((await rows(movie)).state).toMatchObject([{ latest_action: 'unwatched' }]);
+});
+
+it('keeps the exact score through a change, undo, and library read', async () => {
+  const movie = 900099;
+  await record(movie, 2.5).throwOnError();
+  const op = randomUUID();
+  await record(movie, 4.5, op).throwOnError();
+  const before = await rows(movie);
+  expect(before.state[0]).toMatchObject({ latest_action: 'loved', score: 4.5 });
+  await undo(op).throwOnError();
+  expect((await rows(movie)).state[0]).toMatchObject({ latest_action: 'meh', score: 2.5 });
+  const library = await user.client.rpc('get_library', { p_list: 'seen' }).throwOnError();
+  expect(library.data.find((row) => row.tmdb_movie_id === movie)).toMatchObject({ rating: 'meh', score: 2.5 });
+  for (const score of [2.25, 2.5, 6]) {
+    const { error } = await user.client.rpc('record_card_action', {
+      p_op_id: randomUUID(), p_tmdb_movie_id: movie, p_action: 'loved', p_score: score,
+    });
+    expect(error?.message).toBe('invalid_score');
+  }
 });

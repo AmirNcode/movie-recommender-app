@@ -10,7 +10,7 @@ import { getCachedMoviesByIds } from '@/lib/movie-queue';
 import { sanitiseForPrompt } from '@/lib/sanitise';
 import type { Database } from '@/types/supabase';
 
-const RATINGS = ['loved', 'watched', 'disliked'] as const;
+const RATINGS = ['loved', 'watched', 'disliked', 'meh'] as const;
 
 /** Minimal movie metadata used to describe the user's taste to the model. */
 export type TasteEntry = {

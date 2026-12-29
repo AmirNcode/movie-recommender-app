@@ -9,6 +9,7 @@ import { PosterGrid } from '@/components/ui/poster-grid';
 import { EntrySheet } from './entry-sheet';
 import { isLibraryList } from '@/lib/library-query';
 import type { LibraryEntry, LibraryPage, LibraryList } from '@/types/shelf';
+import { verdict } from '@/lib/ratings';
 import type { Rating } from '@/types/cards';
 
 const lists = ['want', 'seen', 'loved'] as const;
@@ -127,7 +128,7 @@ function Results({ list, q, clear }: { list: LibraryList; q: string; clear: () =
     const items = page.items.flatMap((item) =>
       item.tmdbId !== entry.tmdbId
         ? [item]
-        : rating && list !== 'want' && (list === 'seen' || rating === 'loved')
+        : rating && list !== 'want' && (list === 'seen' || verdict(rating) === 'loved')
           ? [{ ...item, rating }]
           : [],
     );

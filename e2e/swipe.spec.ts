@@ -58,7 +58,8 @@ test('every action works by button and by drag, and undo reverses each', async (
   const first = (await top(page).textContent())!;
   const rate = async () => {
     await expect(page.getByRole('dialog')).toBeVisible();
-    await button(page, 'Loved').click();
+    await page.getByRole('slider').press('End');
+    await button(page, 'Save rating').click();
   };
   const ways: [string, () => Promise<void>][] = [
     ['not_interested', () => button(page, 'Not for me').click()],

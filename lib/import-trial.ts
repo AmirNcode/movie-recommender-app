@@ -1,4 +1,5 @@
 import 'server-only';
+import { ratingArgs } from './ratings';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/supabase';
 import type { ActionResult } from '@/types/actions';
@@ -14,7 +15,7 @@ export async function importTrial(
     for (const swipe of swipes) {
       const { data, error } = await client.rpc('import_trial_action', {
         p_op_id: swipe.opId,
-        p_action: swipe.action,
+        ...ratingArgs(swipe.action),
         p_tmdb_movie_id: swipe.tmdbId,
       });
       // A trial can outlive a catalogue entry. Only skip this permanent failure.

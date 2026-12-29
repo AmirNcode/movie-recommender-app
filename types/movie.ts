@@ -1,6 +1,7 @@
 export type MovieCandidate = {
     /** Canonical TMDB movie ID persisted to Supabase. */
     tmdbId: number;
+    mpaRating?: string | null;
     title: string;
     year: number;
     director: string;

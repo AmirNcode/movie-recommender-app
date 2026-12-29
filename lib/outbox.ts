@@ -4,6 +4,7 @@
  * closed page or an expired session loses nothing. The server ignores an id it
  * has already seen, which makes sending twice harmless.
  */
+import { isScore } from './ratings';
 import { isMovieId } from '@/lib/movie-card';
 import type { CardAction } from '@/types/cards';
 
@@ -53,6 +54,7 @@ const ACTIONS: ReadonlySet<unknown> = new Set<CardAction>([
   'not_interested',
   'disliked',
   'watched',
+  'meh',
   'loved',
 ]);
 
@@ -62,7 +64,7 @@ export function isOutboxOp(value: unknown): value is OutboxOp {
   if (typeof op.id !== 'string') return false;
   switch (op.kind) {
     case 'act':
-      return isMovieId(op.tmdbId) && ACTIONS.has(op.action);
+      return isMovieId(op.tmdbId) && (isScore(op.action) || ACTIONS.has(op.action));
     case 'undo':
       return typeof op.targetId === 'string';
     case 'forget':

@@ -9,6 +9,7 @@ import { Poster } from '@/components/ui/poster';
 import { useToast } from '@/components/ui/toast';
 import type { MovieDetails } from '@/lib/movie-details';
 import type { CardAction } from '@/types/cards';
+import { ratingLabel } from '@/lib/ratings';
 import { metaLine } from '@/lib/movie-meta';
 import { Trailer } from './trailer';
 import { Providers } from './providers';
@@ -63,7 +64,7 @@ export function Details({ movie }: { movie: MovieDetails }) {
           <h1 className="font-title text-4xl leading-none wrap-anywhere">{movie.title}</h1>
           <p className="mt-2 text-muted">{metaLine(movie)}</p>
           <p>{movie.genre}</p>
-          {rating && <p className="mt-3 font-bold">You {rating === 'watched' ? 'liked' : rating} this</p>}
+          {rating && <p className="mt-3 font-bold">{ratingLabel(rating)}</p>}
         </div>
       </div>
       <ActionBar

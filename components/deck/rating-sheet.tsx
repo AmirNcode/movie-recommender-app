@@ -1,15 +1,9 @@
 'use client';
 
-import { Heart, ThumbsDown, ThumbsUp, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import { Sheet } from '@/components/ui/sheet';
-import { cn } from '@/lib/utils';
-import type { Rating } from '@/types/cards';
-
-const RATINGS: { rating: Rating; label: string; Icon: LucideIcon }[] = [
-  { rating: 'disliked', label: 'Disliked', Icon: ThumbsDown },
-  { rating: 'watched', label: 'Liked', Icon: ThumbsUp },
-  { rating: 'loved', label: 'Loved', Icon: Heart },
-];
+import { isScore, labels, verdict } from '@/lib/ratings';
+import type { Rating, Score } from '@/types/cards';
 
 export function RatingSheet({
   open,
@@ -28,7 +22,7 @@ export function RatingSheet({
   return (
     <Sheet open={open} onClose={onClose} title="How was it?">
       <p className="text-muted">{movieTitle}</p>
-      <RatingButtons current={current} onRate={onRate} />
+      <RatingSlider key={String(open)} current={current} onRate={onRate} />
       <button
         type="button"
         onClick={onClose}
@@ -40,25 +34,45 @@ export function RatingSheet({
   );
 }
 
-export function RatingButtons({ current, onRate }: { current: Rating | null; onRate: (rating: Rating) => void }) {
+export function RatingSlider({ current, onRate }: { current: Rating | null; onRate: (rating: Rating) => void }) {
+  const [score, setScore] = useState<Score>(
+    current === null ? 3 : isScore(current) ? current : ({ disliked: 1, meh: 2, watched: 3, loved: 5 } as const)[current]
+  );
+  const label = labels[verdict(score)];
   return (
-    <div className="mt-4 flex gap-2">
-      {RATINGS.map(({ rating, label, Icon }) => (
-        <button
-          key={rating}
-          type="button"
-          aria-pressed={current ? current === rating : undefined}
-          onClick={() => onRate(rating)}
-          className={cn(
-            'flex h-20 flex-1 touch-manipulation flex-col items-center justify-center gap-1.5 rounded-button font-semibold',
-            rating === 'loved' ? 'bg-red' : 'bg-raised',
-            current === rating && 'ring-2 ring-ink',
-          )}
-        >
-          <Icon aria-hidden size={26} strokeWidth={2} />
-          {label}
-        </button>
-      ))}
+    <div className="mt-4">
+      <div className="flex items-baseline justify-between">
+        <span className="font-title text-3xl">{label}</span>
+        <span className="text-xl font-bold tabular-nums">{score.toFixed(1)} <span className="text-muted">/ 5</span></span>
+      </div>
+      <input
+        type="range"
+        aria-label="Your rating"
+        aria-valuetext={score + ' out of 5, ' + label}
+        min={1}
+        max={5}
+        step={0.5}
+        value={score}
+        onChange={(event) => {
+          const value = event.currentTarget.valueAsNumber;
+          if (isScore(value)) setScore(value);
+        }}
+        className="h-12 w-full cursor-pointer accent-red"
+      />
+      <div aria-hidden className="-mt-2 flex justify-between px-1 text-sm text-muted">
+        {[1, 2, 3, 4, 5].map((n) => <span key={n}>{n}</span>)}
+      </div>
+      <p className="mt-2 text-sm text-muted">
+        {({
+          disliked: 'Not for me.',
+          meh: 'Fine in the background. Probably wouldn’t watch again.',
+          watched: 'I enjoyed it.',
+          loved: 'One of my favorites.',
+        })[verdict(score)]}
+      </p>
+      <button type="button" onClick={() => onRate(score)} className="mt-4 min-h-13 w-full rounded-button bg-red font-bold">
+        Save rating
+      </button>
     </div>
   );
 }

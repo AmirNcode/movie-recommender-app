@@ -6,9 +6,10 @@ export type QueueFilterArgs = {
   yearTo: number | null;
   minVote: number | null;
   genres: string[] | null;
+  ratings: string[];
 };
 
-const EMPTY_FILTERS: QueueFilterArgs = { yearFrom: null, yearTo: null, minVote: null, genres: null };
+const EMPTY_FILTERS: QueueFilterArgs = { yearFrom: null, yearTo: null, minVote: null, genres: null, ratings: [] };
 
 /** Reads a user's S8 deck preferences and converts genre ids to the TMDB genre
  * names fill_queue_from_pool matches against movies_cache.genre. Admin-client
@@ -19,15 +20,17 @@ export async function getQueueFilterArgs(userId: string): Promise<QueueFilterArg
 
   const { data, error } = await supabase
     .from('user_preferences')
-    .select('genres, year_from, year_to, min_vote')
+    .select('genres, mpa_ratings, year_from, year_to, min_vote')
     .eq('user_id', userId)
     .maybeSingle();
 
-  if (error || !data) return EMPTY_FILTERS;
+  if (error) throw new Error('Could not read deck filters');
+  if (!data) return EMPTY_FILTERS;
 
   const genreNames = genreNamesForIds(data.genres ?? []);
 
   return {
+    ratings: data.mpa_ratings ?? [],
     yearFrom: data.year_from,
     yearTo: data.year_to,
     minVote: data.min_vote,

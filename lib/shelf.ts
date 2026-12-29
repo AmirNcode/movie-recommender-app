@@ -42,7 +42,7 @@ export async function loadLibrary(
     genre: row.genre,
     synopsis: row.synopsis,
     posterUrl: row.poster_url,
-    rating: row.rating as Rating | null,
+    rating: (row.score ?? row.rating) as Rating | null,
     sortAt: row.sort_at,
   }));
   const last = items.at(-1);

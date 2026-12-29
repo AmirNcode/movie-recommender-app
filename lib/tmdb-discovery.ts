@@ -1,3 +1,4 @@
+import { usRating } from './mpa.mjs';
 import type { CachedMovie, SourceTier } from '@/types/queue';
 
 // Shared TMDB discovery + hydration helpers.
@@ -164,7 +165,7 @@ export async function hydrateMovie(
   const res = await fetch(
     buildTmdbUrl(`/movie/${tmdbId}`, {
       api_key: apiKey,
-      append_to_response: 'credits,videos',
+      append_to_response: 'credits,videos,release_dates',
       language: 'en-US',
     }),
     { cache: 'no-store' }
@@ -193,6 +194,7 @@ export async function hydrateMovie(
 
   return {
     tmdbId: Number(detail.id),
+    mpaRating: usRating(detail.release_dates?.results),
     title: detail.title as string,
     year,
     director,

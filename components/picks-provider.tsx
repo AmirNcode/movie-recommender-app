@@ -104,6 +104,7 @@ export function PicksProvider({ children }: { children: ReactNode }) {
         setSelected(nextUndecided(picks, pick.position));
         return 'saved';
       }
+      if (typeof action === 'number') return 'saved';
       if (!pick.decision.opId) return 'cannot_undo';
       undoOne(pick.decision.opId);
       decide(null);

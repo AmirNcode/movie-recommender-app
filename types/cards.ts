@@ -1,4 +1,7 @@
-export type Rating = 'disliked' | 'watched' | 'loved';
+export type Verdict = 'disliked' | 'meh' | 'watched' | 'loved';
+export type Score = 1 | 1.5 | 2 | 2.5 | 3 | 3.5 | 4 | 4.5 | 5;
+/** Old swipes only have a verdict. New swipes retain every half point. */
+export type Rating = Verdict | Score;
 
 export type CardAction = 'want_to_watch' | 'not_interested' | Rating;
 
@@ -8,6 +11,7 @@ export type MovieCard = {
   title: string;
   year: number | null;
   director: string | null;
+  mpaRating?: string | null;
   genre: string | null;
   synopsis: string;
   posterUrl: string | null;

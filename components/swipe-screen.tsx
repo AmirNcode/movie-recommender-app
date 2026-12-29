@@ -14,7 +14,7 @@ import type { MovieCard, Rating } from '@/types/cards';
 const ALLOWED: ReadonlySet<Direction> = new Set<Direction>(['left', 'up', 'right']);
 const LABELS = { left: 'Not for me', up: 'Seen it', right: 'Want to watch' };
 
-export type SwipeStart = { movies: MovieCard[] | null; genres: number[] };
+export type SwipeStart = { movies: MovieCard[] | null; genres: number[]; ratings: string[] };
 
 /** The deck. `initial` is only read when the deck is not already open. */
 export function SwipeScreen({ initial }: { initial: Promise<SwipeStart> }) {
@@ -23,16 +23,20 @@ export function SwipeScreen({ initial }: { initial: Promise<SwipeStart> }) {
   const toast = useToast();
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  const { start, setGenres } = deck;
+  const { start, setRatings, setGenres } = deck;
   const first = deck.status === 'idle' ? use(initial) : null;
   useEffect(() => {
     if (!first) return;
     setGenres(first.genres);
+    setRatings(first.ratings);
     start(first.movies);
-  }, [first, setGenres, start]);
+  }, [first, setGenres, setRatings, start]);
 
   const movies = first?.movies ?? deck.movies;
   const genres = deck.genres ?? first?.genres ?? [];
+
+  const ratings = first?.ratings ?? deck.ratings;
+  const count = genres.length + ratings.length;
 
   function onAction(movie: MovieCard, direction: Direction, rating?: Rating) {
     if (direction === 'left') deck.act(movie, 'not_interested', 'swipe');
@@ -48,7 +52,8 @@ export function SwipeScreen({ initial }: { initial: Promise<SwipeStart> }) {
     toast('Undone');
   }
 
-  function onGenresSaved(saved: number[]) {
+  function onFiltersSaved(saved: number[], selected: string[]) {
+    setRatings(selected);
     setGenres(saved);
     setIsFilterOpen(false);
     void deck.reload();
@@ -62,11 +67,11 @@ export function SwipeScreen({ initial }: { initial: Promise<SwipeStart> }) {
             <RotateCcw aria-hidden size={22} />
           </HeaderButton>
           <HeaderButton
-            label={genres.length > 0 ? `Filter, ${genres.length} on` : 'Filter'}
+            label={count > 0 ? `Filter, ${count} on` : 'Filter'}
             onClick={() => setIsFilterOpen(true)}
           >
             <SlidersHorizontal aria-hidden size={22} />
-            {genres.length > 0 && <span aria-hidden>{genres.length}</span>}
+            {count > 0 && <span aria-hidden>{count}</span>}
           </HeaderButton>
         </>
       }
@@ -87,9 +92,9 @@ export function SwipeScreen({ initial }: { initial: Promise<SwipeStart> }) {
               <Message title="Movies did not load" actions={[{ label: 'Try again', onClick: () => void deck.reload() }]}>
                 Check your connection. Your swipes are safe.
               </Message>
-            ) : genres.length > 0 ? (
-              <Message title="No more in these genres" actions={[{ label: 'Change genres', onClick: () => setIsFilterOpen(true) }]}>
-                You have seen every movie we have in the ones you picked.
+            ) : count > 0 ? (
+              <Message title="No more matching movies" actions={[{ label: 'Change filters', onClick: () => setIsFilterOpen(true) }]}>
+                Try a different selection of genres or film ratings.
               </Message>
             ) : (
               <Message title="That is all for now" actions={[{ label: 'Try again', onClick: () => void deck.reload() }]}>
@@ -99,7 +104,7 @@ export function SwipeScreen({ initial }: { initial: Promise<SwipeStart> }) {
           }
         />
       )}
-      <FilterSheet open={isFilterOpen} onClose={() => setIsFilterOpen(false)} genres={genres} onSaved={onGenresSaved} />
+      <FilterSheet open={isFilterOpen} onClose={() => setIsFilterOpen(false)} genres={genres} ratings={ratings} onSaved={onFiltersSaved} />
     </SwipeFrame>
   );
 }
