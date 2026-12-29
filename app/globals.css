@@ -26,9 +26,6 @@
 @theme inline {
   --font-sans: var(--font-sofia-sans), ui-sans-serif, system-ui, sans-serif;
   --font-title: var(--font-sofia-condensed), var(--font-sofia-sans), ui-sans-serif, sans-serif;
-  /* For the screens that are not rebuilt yet. */
-  --font-serif: var(--font-title);
-  --font-mono: var(--font-sans);
 }
 
 @layer base {

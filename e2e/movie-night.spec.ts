@@ -51,7 +51,8 @@ test('two-account realtime match + third-account RLS denial', async ({ browser }
     await login(guestPage, B.email, B.password);
 
     // ── Host creates a night, reads the code ──
-    await hostPage.goto('/group');
+    await hostPage.goto('/night');
+    await expect(hostPage).toHaveURL('/group');
     await hostPage.getByRole('button', { name: 'Start a Movie Night' }).click();
     const codeEl = hostPage.getByTestId('night-code');
     await expect(codeEl).toBeVisible({ timeout: 15_000 });
@@ -64,16 +65,16 @@ test('two-account realtime match + third-account RLS denial', async ({ browser }
     await guestPage.getByRole('button', { name: 'Join', exact: true }).click();
 
     // Both land on the shared deck (host via the waiting→active transition).
-    await expect(guestPage.getByRole('button', { name: 'Yes, watch it' })).toBeVisible({ timeout: 15_000 });
-    await expect(hostPage.getByRole('button', { name: 'Yes, watch it' })).toBeVisible({ timeout: 15_000 });
+    await expect(guestPage.getByRole('button', { name: 'Yes' })).toBeVisible({ timeout: 15_000 });
+    await expect(hostPage.getByRole('button', { name: 'Yes' })).toBeVisible({ timeout: 15_000 });
 
     // The night id (shared) for the RLS check.
     const nightId = await hostPage.locator('[data-night-id]').getAttribute('data-night-id');
     expect(nightId).toBeTruthy();
 
     // ── Both vote "yes" on the first (identically-ranked) card ──
-    await guestPage.getByRole('button', { name: 'Yes, watch it' }).click();
-    await hostPage.getByRole('button', { name: 'Yes, watch it' }).click();
+    await guestPage.getByRole('button', { name: 'Yes' }).click();
+    await hostPage.getByRole('button', { name: 'Yes' }).click();
     const votedAt = Date.now();
 
     await Promise.all([
@@ -106,6 +107,10 @@ test('two-account realtime match + third-account RLS denial', async ({ browser }
     expect(asOutsiderVotes.data).toEqual([]);
     console.log('[movie-night] third account denied on nights/cards/votes ✓');
 
+    await hostPage.goto('/group');
+    await hostPage.getByRole('button',{name:'Start a Movie Night'}).click()
+    await expect(codeEl).toBeVisible()
+    await expect(codeEl).not.toHaveText(code)
     await participant.auth.signOut();
     await outsider.auth.signOut();
   } finally {

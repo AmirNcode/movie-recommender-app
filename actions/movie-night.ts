@@ -20,6 +20,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 import { getClientIp } from '@/lib/request-ip';
+import {isBillingEnabled} from '@/lib/stripe';
 import { isPro } from '@/lib/billing';
 import {
   generateMovieNightCode,
@@ -84,7 +85,7 @@ export async function createMovieNight(): Promise<ActionResult<MovieNightHandle>
 
   try {
     // Free-tier weekly cap, bypassed for Pro (S14).
-    if (!(await isPro(user.id))) {
+    if (isBillingEnabled() && !(await isPro(user.id))) {
       const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
       const { count, error: countError } = await supabase
         .from('movie_nights')

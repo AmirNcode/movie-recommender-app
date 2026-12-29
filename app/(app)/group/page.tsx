@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowLeft, Check, Clapperboard, Heart, Loader2, Users, X } from 'lucide-react';
+import { ArrowLeft, Check, Clapperboard, Heart, Loader2, Users } from 'lucide-react';
 import { HOME_PATH } from '@/lib/routes';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
@@ -20,49 +20,12 @@ import {
   joinMovieNight,
   voteMovieNight,
 } from '@/actions/movie-night';
-import { getWatchProviders } from '@/actions/movies';
-import { SwipeCard } from '@/components/swipe-card';
-import { WatchProvidersRow } from '@/components/watch-providers-row';
+import { Deck } from '@/components/deck/deck';
+import { Providers } from '@/components/movie/providers';
 import { MOVIE_NIGHT_CODE_LENGTH } from '@/lib/movie-night';
-import type { Movie, SwipeAction, WatchProviderData } from '@/types/movie';
 import type { MovieNightCard, MovieNightStatus } from '@/types/movie-night';
 
 type Phase = 'lobby' | 'waiting' | 'swiping' | 'done' | 'matched' | 'expired';
-
-function getRandomGradient() {
-  const colors = [
-    ['#141E30', '#243B55'],
-    ['#0F2027', '#203A43', '#2C5364'],
-    ['#2C3E50', '#3498DB'],
-    ['#1D2B64', '#F8CDDA'],
-    ['#1A2980', '#26D0CE'],
-    ['#3A1C71', '#D76D77', '#FFAF7B'],
-    ['#0f0c29', '#302b63', '#24243e'],
-  ];
-  const selected = colors[Math.floor(Math.random() * colors.length)];
-  return selected.length === 2
-    ? `linear-gradient(to bottom right, ${selected[0]}, ${selected[1]})`
-    : `linear-gradient(to bottom right, ${selected[0]}, ${selected[1]}, ${selected[2]})`;
-}
-
-function cardToMovie(card: MovieNightCard): Movie {
-  return {
-    cardId: `${card.tmdbId}`,
-    tmdbId: card.tmdbId,
-    title: card.title,
-    year: card.year,
-    director: card.director,
-    genre: card.genre,
-    synopsis: card.synopsis,
-    posterUrl: card.posterUrl,
-    gradient: getRandomGradient(),
-  };
-}
-
-/** watched/loved → yes; unwatched/disliked → no (spec S6.4 binary mapping). */
-function actionToLiked(action: SwipeAction): boolean {
-  return action === 'watched' || action === 'loved';
-}
 
 export default function MovieNightPage() {
   const router = useRouter();
@@ -74,8 +37,6 @@ export default function MovieNightPage() {
   const [cards, setCards] = useState<MovieNightCard[]>([]);
   const [index, setIndex] = useState<number>(0);
   const [matched, setMatched] = useState<MovieNightCard | null>(null);
-  const [providers, setProviders] = useState<WatchProviderData | null>(null);
-  const [providersLoading, setProvidersLoading] = useState(false);
   const [addedToWatchlists, setAddedToWatchlists] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,29 +46,29 @@ export default function MovieNightPage() {
   const cardsRef = useRef<MovieNightCard[]>([]);
   const nightIdRef = useRef<string | null>(null);
 
-  useEffect(() => { phaseRef.current = phase; }, [phase]);
-  useEffect(() => { cardsRef.current = cards; }, [cards]);
-  useEffect(() => { nightIdRef.current = nightId; }, [nightId]);
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+  useEffect(() => {
+    cardsRef.current = cards;
+  }, [cards]);
+  useEffect(() => {
+    nightIdRef.current = nightId;
+  }, [nightId]);
 
-  const goToMatch = useCallback(
-    async (matchedTmdbId: number | null) => {
-      const id = nightIdRef.current;
-      let movie = cardsRef.current.find((c) => c.tmdbId === matchedTmdbId) ?? null;
-      if (!movie && id) {
-        const snapshot = await getMovieNight(id);
-        if (snapshot.ok) {
-          setCards(snapshot.data.cards);
-          movie =
-            snapshot.data.cards.find(
-              (c) => c.tmdbId === (matchedTmdbId ?? snapshot.data.matchedTmdbId)
-            ) ?? null;
-        }
+  const goToMatch = useCallback(async (matchedTmdbId: number | null) => {
+    const id = nightIdRef.current;
+    let movie = cardsRef.current.find((c) => c.tmdbId === matchedTmdbId) ?? null;
+    if (!movie && id) {
+      const snapshot = await getMovieNight(id);
+      if (snapshot.ok) {
+        setCards(snapshot.data.cards);
+        movie = snapshot.data.cards.find((c) => c.tmdbId === (matchedTmdbId ?? snapshot.data.matchedTmdbId)) ?? null;
       }
-      setMatched(movie);
-      setPhase('matched');
-    },
-    []
-  );
+    }
+    setMatched(movie);
+    setPhase('matched');
+  }, []);
 
   const loadDeck = useCallback(async (id: string) => {
     const snapshot = await getMovieNight(id);
@@ -150,14 +111,14 @@ export default function MovieNightPage() {
               } else if (next.status === 'expired') {
                 setPhase('expired');
               }
-            }
+            },
           )
           .subscribe();
 
         channelRef.current = channel;
       });
     },
-    [goToMatch, loadDeck]
+    [goToMatch, loadDeck],
   );
 
   // Fallback poll for the cross-device transitions while waiting on the partner,
@@ -179,31 +140,6 @@ export default function MovieNightPage() {
     return () => clearInterval(timer);
   }, [phase, nightId, goToMatch]);
 
-  // Load providers for the matched movie (reuses the S1 "Where to watch" row).
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadProviders() {
-      // Deferring the first setState past an await keeps it out of the effect's
-      // synchronous body (matches movie-detail-card's provider loader).
-      await Promise.resolve();
-      if (cancelled) return;
-      if (phase !== 'matched' || !matched?.tmdbId) return;
-
-      setProvidersLoading(true);
-      setProviders(null);
-      try {
-        const result = await getWatchProviders(matched.tmdbId);
-        if (!cancelled) setProviders(result.ok ? result.data : null);
-      } finally {
-        if (!cancelled) setProvidersLoading(false);
-      }
-    }
-
-    void loadProviders();
-    return () => { cancelled = true; };
-  }, [phase, matched]);
-
   // Tear down the Realtime channel on unmount.
   useEffect(() => {
     return () => {
@@ -217,7 +153,10 @@ export default function MovieNightPage() {
     try {
       const result = await createMovieNight();
       if (!result.ok) {
-        if (result.code === 'unauthorized') { router.push('/login'); return; }
+        if (result.code === 'unauthorized') {
+          router.push('/login');
+          return;
+        }
         setError(result.message);
         return;
       }
@@ -236,7 +175,10 @@ export default function MovieNightPage() {
     try {
       const result = await joinMovieNight(joinInput);
       if (!result.ok) {
-        if (result.code === 'unauthorized') { router.push('/login'); return; }
+        if (result.code === 'unauthorized') {
+          router.push('/login');
+          return;
+        }
         setError(result.message);
         return;
       }
@@ -272,12 +214,7 @@ export default function MovieNightPage() {
         router.push('/login');
       }
     },
-    [index, goToMatch, router]
-  );
-
-  const handleSwipe = useCallback(
-    (action: SwipeAction) => { void vote(actionToLiked(action)); },
-    [vote]
+    [index, goToMatch, router],
   );
 
   const handleAddBoth = useCallback(async () => {
@@ -293,21 +230,19 @@ export default function MovieNightPage() {
     }
   }, []);
 
-  const currentMovie = cards[index] ? cardToMovie(cards[index]) : null;
-
   return (
-    <div className="min-h-screen bg-[#0a0a0a] text-white flex flex-col font-sans">
-      <header className="p-6 pb-4 flex items-center justify-between">
+    <div className="min-h-[calc(100dvh-var(--tabs-height))] bg-ground text-ink flex flex-col font-sans">
+      <header className="px-5 py-2 flex items-center justify-between">
         <button
           onClick={() => router.push(HOME_PATH)}
-          className="flex items-center gap-2 text-white/60 hover:text-white transition-colors text-sm"
+          className="min-h-11 flex items-center gap-2 text-muted hover:text-ink transition-colors text-sm"
         >
           <ArrowLeft size={18} />
-          <span className="font-mono">Filmmoo</span>
+          <span className="font-sans">Filmmoo</span>
         </button>
-        <div className="flex items-center gap-2 text-white/80">
+        <div className="flex items-center gap-2 text-muted">
           <Users size={18} />
-          <span className="font-serif font-bold tracking-tight">Movie Night</span>
+          <span className="font-title font-bold tracking-tight">Movie Night</span>
         </div>
       </header>
 
@@ -318,7 +253,7 @@ export default function MovieNightPage() {
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="mb-4 w-full max-w-sm rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+              className="mb-4 w-full max-w-sm rounded-xl border border-ink bg-ink px-4 py-3 text-sm text-ground"
             >
               {error}
             </motion.div>
@@ -329,43 +264,44 @@ export default function MovieNightPage() {
         {phase === 'lobby' && (
           <div className="w-full max-w-sm flex flex-col items-center gap-8">
             <div className="text-center">
-              <Clapperboard className="mx-auto mb-4 text-pink-500" size={48} />
-              <h1 className="text-2xl font-serif font-bold mb-2">Watch together</h1>
-              <p className="text-white/50 text-sm">
-                Swipe the same deck with a friend. The first movie you both want to watch wins.
+              <Clapperboard className="mx-auto mb-4 text-muted" size={48} />
+              <h1 className="text-4xl font-title font-bold mb-2">Watch together</h1>
+              <p className="text-muted text-sm">
+                Movie Night is for two. Swipe the same deck with a friend. The first movie you both want to watch wins.
               </p>
             </div>
 
             <button
               onClick={() => void handleCreate()}
               disabled={busy}
-              className="w-full py-4 rounded-2xl bg-white text-black font-bold tracking-wide hover:bg-white/90 transition-colors disabled:opacity-60 uppercase text-sm flex items-center justify-center gap-2"
+              className="w-full py-4 rounded-button bg-red text-ink font-bold tracking-wide hover:bg-raised transition-colors disabled:opacity-60 uppercase text-sm flex items-center justify-center gap-2"
             >
               {busy ? <Loader2 size={18} className="animate-spin" /> : null}
               Start a Movie Night
             </button>
 
-            <div className="w-full flex items-center gap-3 text-white/30 text-xs font-mono">
-              <div className="h-px flex-1 bg-white/10" />
+            <div className="w-full flex items-center gap-3 text-muted text-sm font-sans">
+              <div className="h-px flex-1 bg-surface" />
               OR JOIN
-              <div className="h-px flex-1 bg-white/10" />
+              <div className="h-px flex-1 bg-surface" />
             </div>
 
             <div className="w-full flex flex-col gap-3">
               <input
                 value={joinInput}
                 onChange={(e) => setJoinInput(e.target.value.toUpperCase())}
+                aria-label="Movie Night code"
                 placeholder="ENTER CODE"
                 maxLength={MOVIE_NIGHT_CODE_LENGTH}
                 autoCapitalize="characters"
                 autoCorrect="off"
                 spellCheck={false}
-                className="w-full rounded-2xl bg-white/5 border border-white/10 px-4 py-4 text-center text-2xl font-mono tracking-[0.4em] uppercase placeholder:text-white/20 placeholder:tracking-normal placeholder:text-base focus:outline-none focus:border-white/30"
+                className="w-full rounded-button bg-surface border border-muted/40 px-4 py-4 text-center text-2xl font-sans tracking-[0.4em] uppercase placeholder:text-muted placeholder:tracking-normal placeholder:text-base focus:outline-none focus:border-muted/40"
               />
               <button
                 onClick={() => void handleJoin()}
                 disabled={busy || joinInput.trim().length !== MOVIE_NIGHT_CODE_LENGTH}
-                className="w-full py-4 rounded-2xl bg-white/10 hover:bg-white/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed font-bold tracking-wide uppercase text-sm flex items-center justify-center gap-2 border border-white/10"
+                className="w-full py-4 rounded-button bg-surface hover:bg-raised transition-colors disabled:opacity-40 disabled:cursor-not-allowed font-bold tracking-wide uppercase text-sm flex items-center justify-center gap-2 border border-muted/40"
               >
                 {busy ? <Loader2 size={18} className="animate-spin" /> : null}
                 Join
@@ -377,14 +313,14 @@ export default function MovieNightPage() {
         {/* ── Host waiting for a guest ── */}
         {phase === 'waiting' && (
           <div className="w-full max-w-sm flex flex-col items-center gap-6 text-center">
-            <p className="text-white/50 text-sm font-mono uppercase tracking-widest">Share this code</p>
+            <p className="text-muted text-sm font-sans uppercase tracking-widest">Share this code</p>
             <div
               data-testid="night-code"
-              className="text-6xl font-mono font-bold tracking-[0.3em] text-white bg-white/5 border border-white/10 rounded-2xl px-6 py-8 w-full"
+              className="text-4xl font-sans font-bold tracking-[0.15em] text-ink bg-surface border border-muted/40 rounded-button px-6 py-8 w-full"
             >
               {code}
             </div>
-            <div className="flex items-center gap-2 text-white/50 text-sm">
+            <div className="flex items-center gap-2 text-muted text-sm">
               <Loader2 size={16} className="animate-spin" />
               Waiting for your partner to join…
             </div>
@@ -392,48 +328,25 @@ export default function MovieNightPage() {
         )}
 
         {/* ── Swiping the shared deck ── */}
-        {phase === 'swiping' && currentMovie && (
-          <div className="w-full max-w-sm flex flex-col items-center">
-            <p className="mb-4 text-white/40 text-xs font-mono">
-              {index + 1} / {cards.length} · swipe right / ♥ = yes
+        {phase === 'swiping' && (
+          <div className="flex w-full max-w-md flex-col h-[calc(100dvh-var(--tabs-height)-104px)] min-h-80">
+            <p className="pb-2 text-center text-muted">
+              {index + 1} of {cards.length}
             </p>
-            <div className="relative w-full aspect-[2/3]">
-              <AnimatePresence>
-                <SwipeCard
-                  key={currentMovie.cardId}
-                  movie={currentMovie}
-                  index={0}
-                  isTop
-                  onSwipe={(action) => handleSwipe(action)}
-                  onUndo={() => {}}
-                  canUndo={false}
-                />
-              </AnimatePresence>
-            </div>
-            <div className="mt-8 flex items-center justify-center gap-6">
-              <button
-                onClick={() => void vote(false)}
-                aria-label="Not tonight"
-                className="w-16 h-16 rounded-full bg-white/5 text-white/70 flex items-center justify-center hover:bg-white/10 transition-colors border border-white/10"
-              >
-                <X size={28} />
-              </button>
-              <button
-                onClick={() => void vote(true)}
-                aria-label="Yes, watch it"
-                className="w-16 h-16 rounded-full bg-pink-500/15 text-pink-400 flex items-center justify-center hover:bg-pink-500/25 transition-colors border border-pink-500/30"
-              >
-                <Heart size={28} />
-              </button>
-            </div>
+            <Deck
+              movies={cards.slice(index, index + 4).map((card) => ({ ...card, posterUrl: card.posterUrl ?? null }))}
+              allowed={new Set(['left', 'right'])}
+              labels={{ left: 'No', right: 'Yes' }}
+              onAction={(_, direction) => void vote(direction === 'right')}
+              empty={<p>No more movies</p>}
+            />
           </div>
         )}
-
         {/* ── Voted the whole deck, waiting on the partner ── */}
         {phase === 'done' && (
           <div className="w-full max-w-sm flex flex-col items-center gap-4 text-center">
-            <Loader2 size={28} className="animate-spin text-white/50" />
-            <p className="text-white/60 text-sm">
+            <Loader2 size={28} className="animate-spin text-muted" />
+            <p className="text-muted text-sm">
               You&apos;ve voted on every movie. Waiting for a match with your partner…
             </p>
           </div>
@@ -443,51 +356,61 @@ export default function MovieNightPage() {
         {phase === 'matched' && (
           <div className="w-full max-w-sm flex flex-col items-center gap-5">
             <div className="text-center">
-              <Heart className="mx-auto mb-2 text-pink-500" size={36} fill="currentColor" />
-              <h1 className="text-2xl font-serif font-bold">It&apos;s a match!</h1>
-              <p className="text-white/50 text-sm">You both want to watch this tonight.</p>
+              <Heart className="mx-auto mb-2 text-muted" size={36} fill="currentColor" />
+              <h1 className="text-4xl font-title font-bold">It&apos;s a match!</h1>
+              <p className="text-muted text-sm">You both want to watch this tonight.</p>
             </div>
 
             {matched ? (
               <>
-                <div className="w-full rounded-3xl overflow-hidden border border-white/10 bg-white/5">
+                <div className="w-full rounded-card overflow-hidden border border-muted/40 bg-surface">
                   <div className="relative aspect-[2/3] w-full">
                     {matched.posterUrl && matched.posterUrl.startsWith('https://image.tmdb.org/') ? (
                       // eslint-disable-next-line @next/next/no-img-element -- simple poster, no layout metrics needed here
-                      <img src={matched.posterUrl} alt={`${matched.title} poster`} className="absolute inset-0 h-full w-full object-cover" />
+                      <img
+                        src={matched.posterUrl}
+                        alt={`${matched.title} poster`}
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center">
-                        <Clapperboard size={48} className="text-white/20" />
+                        <Clapperboard size={48} className="text-muted" />
                       </div>
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-transparent" />
                     <div className="absolute bottom-0 left-0 right-0 p-5">
-                      <h2 className="text-2xl font-serif font-bold leading-tight">{matched.title}</h2>
-                      <p className="text-white/70 text-sm font-mono">{matched.year || ''} · {matched.genre}</p>
+                      <h2 className="text-4xl font-title font-bold leading-tight">{matched.title}</h2>
+                      <p className="text-muted text-sm font-sans">
+                        {matched.year || ''} · {matched.genre}
+                      </p>
                     </div>
                   </div>
                 </div>
 
                 <div className="w-full">
-                  <WatchProvidersRow providers={providers} isLoading={providersLoading} error={null} />
+                  <Providers id={matched.tmdbId} />
                 </div>
 
                 <button
                   onClick={() => void handleAddBoth()}
                   disabled={busy || addedToWatchlists}
-                  className="w-full py-4 rounded-2xl bg-white text-black font-bold tracking-wide hover:bg-white/90 transition-colors disabled:opacity-60 uppercase text-sm flex items-center justify-center gap-2"
+                  className="w-full py-4 rounded-button bg-red text-ink font-bold tracking-wide hover:bg-raised transition-colors disabled:opacity-60 uppercase text-sm flex items-center justify-center gap-2"
                 >
-                  {busy ? <Loader2 size={18} className="animate-spin" /> : addedToWatchlists ? <Check size={18} /> : null}
+                  {busy ? (
+                    <Loader2 size={18} className="animate-spin" />
+                  ) : addedToWatchlists ? (
+                    <Check size={18} />
+                  ) : null}
                   {addedToWatchlists ? 'Added to both watchlists' : 'Add to both watchlists'}
                 </button>
               </>
             ) : (
-              <Loader2 size={28} className="animate-spin text-white/50" />
+              <Loader2 size={28} className="animate-spin text-muted" />
             )}
 
             <button
               onClick={() => router.push(HOME_PATH)}
-              className="w-full py-3 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors text-sm border border-white/10"
+              className="w-full py-3 rounded-button bg-surface hover:bg-raised transition-colors text-sm border border-muted/40"
             >
               Back to Filmmoo
             </button>
@@ -497,10 +420,16 @@ export default function MovieNightPage() {
         {/* ── Expired ── */}
         {phase === 'expired' && (
           <div className="w-full max-w-sm flex flex-col items-center gap-4 text-center">
-            <p className="text-white/60 text-sm">This movie night has expired.</p>
+            <p className="text-muted text-sm">This movie night has expired.</p>
             <button
-              onClick={() => { setPhase('lobby'); setError(null); setNightId(null); setCards([]); setIndex(0); }}
-              className="px-6 py-3 rounded-2xl bg-white/10 hover:bg-white/20 transition-colors text-sm border border-white/10"
+              onClick={() => {
+                setPhase('lobby');
+                setError(null);
+                setNightId(null);
+                setCards([]);
+                setIndex(0);
+              }}
+              className="px-6 py-3 rounded-button bg-surface hover:bg-raised transition-colors text-sm border border-muted/40"
             >
               Start over
             </button>
