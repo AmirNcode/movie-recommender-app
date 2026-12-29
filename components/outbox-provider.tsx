@@ -28,11 +28,11 @@ export function useOutbox(): OutboxValue {
   return value;
 }
 
-async function send(ops: OutboxOp[]): Promise<SendResult> {
+async function send(userId: string, ops: OutboxOp[]): Promise<SendResult> {
   const response = await fetch('/api/actions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ops }),
+    body: JSON.stringify({ userId, ops }),
     // Lets a request finish after the page is closed.
     keepalive: true,
     signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
@@ -58,7 +58,7 @@ export function OutboxProvider({ userId, children }: { userId: string; children:
       createOutbox({
         userId,
         storage: typeof window === 'undefined' ? null : browserStorage(),
-        send,
+        send: (ops) => send(userId, ops),
         setTimer: (run, ms) => setTimeout(run, ms),
         exclusive: async (run) => {
           if (navigator.locks) await navigator.locks.request(`filmmoo.outbox.${userId}`, run);

@@ -87,7 +87,7 @@ it('stops at any other error, so that order is kept', async () => {
 
 it('answers the browser with a result for each', async () => {
   const op = act(900001);
-  const response = await send({ ops: [op] });
+  const response = await send({ userId: user.id, ops: [op] });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ results: [{ id: op.id, status: 'done' }] });
 });
@@ -96,19 +96,35 @@ it('saves nothing when any part of a batch is wrong', async () => {
   const good = act(900001);
   const bad: unknown[] = [
     {},
-    { ops: [] },
-    { ops: 'x' },
-    { ops: Array.from({ length: 21 }, () => act(900001)) },
-    { ops: [good, { ...good, id: 'not-a-uuid' }] },
-    { ops: [good, { id: randomUUID(), kind: 'undo', targetId: 'not-a-uuid' }] },
-    { ops: [good, { ...act(900002), action: 'unwatched' }] },
+    { ops: [good] },
+    { userId: 7, ops: [good] },
+    { userId: user.id, ops: [] },
+    { userId: user.id, ops: 'x' },
+    { userId: user.id, ops: Array.from({ length: 21 }, () => act(900001)) },
+    { userId: user.id, ops: [good, { ...good, id: 'not-a-uuid' }] },
+    { userId: user.id, ops: [good, { id: randomUUID(), kind: 'undo', targetId: 'not-a-uuid' }] },
+    { userId: user.id, ops: [good, { ...act(900002), action: 'unwatched' }] },
   ];
   for (const body of bad) expect((await send(body)).status).toBe(400);
-  expect((await send({ ops: [good] }, { origin: 'https://evil.test' })).status).toBe(400);
+  expect((await send({ userId: user.id, ops: [good] }, { origin: 'https://evil.test' })).status).toBe(400);
   expect(await events()).toEqual([]);
 });
 
 it('answers 401 to someone who is signed out', async () => {
   request.client = { auth: { getUser: async () => ({ data: { user: null }, error: null }) } };
-  expect((await send({ ops: [act(900001)] })).status).toBe(401);
+  expect((await send({ userId: user.id, ops: [act(900001)] })).status).toBe(401);
+});
+
+it('never saves one person’s swipes to the account of another who signed in meanwhile', async () => {
+  const anna = user;
+  const ben = await createTestUser();
+  const op = act(900001);
+  request.client = ben.client;
+  expect((await send({ userId: anna.id, ops: [op] })).status).toBe(401);
+  const { data } = await admin.from('swipe_events').select('id').in('user_id', [anna.id, ben.id]);
+  expect(data).toEqual([]);
+
+  request.client = anna.client;
+  expect((await send({ userId: anna.id, ops: [op] })).status).toBe(200);
+  expect(await events()).toEqual([900001]);
 });
