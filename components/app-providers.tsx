@@ -2,6 +2,7 @@
 
 import { MotionConfig } from 'motion/react';
 import type { ReactNode } from 'react';
+import { DeckProvider } from '@/components/deck-provider';
 import { OutboxNotice, OutboxProvider } from '@/components/outbox-provider';
 import { ToastProvider } from '@/components/ui/toast';
 
@@ -10,7 +11,10 @@ export function AppProviders({ userId, children }: { userId: string; children: R
   return (
     <MotionConfig reducedMotion="user">
       <OutboxProvider userId={userId}>
-        <ToastProvider notice={<OutboxNotice />}>{children}</ToastProvider>
+        <ToastProvider notice={<OutboxNotice />}>
+          {/* A new deck when someone else signs in. */}
+          <DeckProvider key={userId}>{children}</DeckProvider>
+        </ToastProvider>
       </OutboxProvider>
     </MotionConfig>
   );

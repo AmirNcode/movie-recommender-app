@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import type { MovieCard } from '@/types/cards';
+import { addMovies, decide, emptyDeck, undoLast } from './deck-state';
+
+const movie = (tmdbId: number): MovieCard => ({
+  tmdbId,
+  title: `Movie ${tmdbId}`,
+  year: null,
+  director: null,
+  genre: null,
+  synopsis: '',
+  posterUrl: null,
+});
+const ids = (deck: { movies: MovieCard[] }) => deck.movies.map((item) => item.tmdbId);
+const deckOf = (...numbers: number[]) => addMovies(emptyDeck, numbers.map(movie), new Set());
+
+describe('addMovies', () => {
+  it('adds only what is new', () => {
+    expect(ids(addMovies(deckOf(1, 2), [2, 3, 3, 4].map(movie), new Set()))).toEqual([1, 2, 3, 4]);
+  });
+  it('leaves out movies with an unsaved swipe, and ones decided on since', () => {
+    const deck = decide(deckOf(1, 2), movie(1), 'op-1');
+    // The server answered before it had heard of the swipe on 1.
+    expect(ids(addMovies(deck, [1, 2, 3, 4].map(movie), new Set([3])))).toEqual([2, 4]);
+  });
+});
+
+describe('decide and undo', () => {
+  it('takes the movie off, wherever it is in the deck', () => {
+    expect(ids(decide(deckOf(1, 2, 3), movie(2), 'op'))).toEqual([1, 3]);
+  });
+  it('puts movies back newest first', () => {
+    let deck = decide(decide(deckOf(1, 2, 3), movie(1), 'op-1'), movie(2), 'op-2');
+    let undone = undoLast(deck);
+    expect(undone?.opId).toBe('op-2');
+    deck = undone!.deck;
+    expect(ids(deck)).toEqual([2, 3]);
+    undone = undoLast(deck);
+    expect(undone?.opId).toBe('op-1');
+    expect(ids(undone!.deck)).toEqual([1, 2, 3]);
+    expect(undoLast(undone!.deck)).toBeNull();
+  });
+  it('can put a movie back that was never in the deck, once', () => {
+    const undone = undoLast(decide(deckOf(1), movie(9), 'op'));
+    expect(ids(addMovies(undone!.deck, [movie(9)], new Set()))).toEqual([9, 1]);
+  });
+});

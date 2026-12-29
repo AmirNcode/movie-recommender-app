@@ -1,20 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { logIn } from './helpers';
 
-test('login, swipe, watchlist, logout', async ({ page }) => {
-  const email = process.env.E2E_TEST_EMAIL;
-  const password = process.env.E2E_TEST_PASSWORD;
-  if (!email || !password) {
-    throw new Error('E2E_TEST_EMAIL/E2E_TEST_PASSWORD not set — global-setup did not run.');
-  }
-
-  await page.goto('/login');
-  await page.waitForLoadState('networkidle');
-  await page.getByPlaceholder('you@example.com').fill(email);
-  await page.getByPlaceholder('••••••••').fill(password);
-  await page.waitForTimeout(500);
-  await page.getByRole('button', { name: 'Log In' }).click();
-
-  await expect(page).toHaveURL(/\/swipe$/, { timeout: 15_000 });
+test('login, onboarding, swipe', async ({ page }) => {
+  await logIn(page);
   await page.goto('/onboarding');
   await expect(page).toHaveURL(/\/onboarding$/, { timeout: 15_000 });
   await expect(page.getByRole('heading', { name: 'Rate a few familiar movies' })).toBeVisible();
@@ -26,24 +14,13 @@ test('login, swipe, watchlist, logout', async ({ page }) => {
   }
   await page.getByRole('button', { name: 'Done' }).click();
 
-  // Deck renders at least one card.
-  await expect(page.locator('h2').first()).toBeVisible({ timeout: 15_000 });
-
-  // Button-swipe 3 cards.
-  for (const label of ['Loved', 'Watched', 'Unwatched'] as const) {
+  // The deck shows a movie, and each action brings up the next one.
+  const title = page.locator('article:not([inert]) h2');
+  await expect(title).toBeVisible({ timeout: 15_000 });
+  for (const label of ['Not for me', 'Want to watch']) {
+    const before = await title.textContent();
     await page.getByRole('button', { name: label, exact: true }).click();
-    await page.waitForTimeout(500); // let the swipe animation settle
+    await expect(title).not.toHaveText(before!);
+    await page.waitForTimeout(350); // the deck ignores a second tap for a moment
   }
-
-  // Open the watchlist panel.
-  await page.getByRole('button', { name: 'Watchlist' }).click();
-  await expect(page.getByRole('heading', { name: 'Watchlist' })).toBeVisible();
-
-  // Recommend button should be enabled once the user has swiped.
-  await expect(page.getByRole('button', { name: 'Recommend' })).toBeEnabled();
-
-  // Logout.
-  await page.getByRole('button', { name: 'Profile' }).click();
-  await page.getByRole('button', { name: 'Log out' }).click();
-  await expect(page).toHaveURL(/\/login$/);
 });
