@@ -24,7 +24,8 @@ const undo = (op: string, client = user.client) => client.rpc('undo_card_action'
 
 async function rows(movie: number) {
   const mine = <T extends 'swipe_states' | 'watchlists' | 'swipe_events' | 'user_movie_queue'>(table: T) =>
-    admin.from(table as 'swipe_states').select('*').eq('user_id', user.id).eq('tmdb_movie_id', movie);
+    // In a fixed order, so that two reads of the same rows are equal.
+    admin.from(table as 'swipe_states').select('*').eq('user_id', user.id).eq('tmdb_movie_id', movie).order('id');
   const [state, saved, events, queue] = await Promise.all([
     mine('swipe_states'),
     mine('watchlists'),
