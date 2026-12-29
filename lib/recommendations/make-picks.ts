@@ -10,7 +10,7 @@ import type { PicksResponse } from '@/types/picks';
 import { MAX_REASON, PICKS_PER_DAY, choosePicks, type Candidate, type ChosenPick } from './choose-picks';
 import { adminClient, findSet, loadPicks, must, type Admin } from './daily-picks';
 
-const MODEL = 'gemini-2.5-flash';
+const MODEL = 'gemini-3.5-flash-lite';
 const RANK_TIMEOUT_MS = 20_000;
 /** Matches to fetch, so that enough are left after dropping recent picks. */
 const MATCH_COUNT = 100;
@@ -52,7 +52,7 @@ export async function makePicks(
       await admin.rpc('save_daily_picks', {
         p_user_id: userId,
         p_date: day,
-        p_picks: picks.map((pick) => ({ tmdb_movie_id: pick.tmdbId, reason: pick.reason })),
+        p_picks: picks.map(pickRow),
       })
     );
     const response = await loadPicks(userId, day);
@@ -62,6 +62,15 @@ export async function makePicks(
     await admin.rpc('release_daily_pick_set', { p_user_id: userId, p_date: day });
     throw error;
   }
+}
+
+function pickRow(pick: ChosenPick) {
+  return {
+    tmdb_movie_id: pick.tmdbId,
+    reason: pick.reason,
+    model: pick.ranked ? MODEL : null,
+    influence_ids: pick.influenceIds ?? [],
+  };
 }
 
 async function pickMovies(
@@ -81,6 +90,12 @@ async function pickMovies(
   ]);
   const recent = new Set(must(recentRows).map((row) => row.tmdb_movie_id));
 
+  // Never send the local deck's synthetic fixtures to Gemini.
+  if (process.env.NEXT_DIST_DIR === '.next-local' && process.env.RECS_ENGINE === 'gemini') {
+    for (const group of ['loved', 'watched', 'wanted', 'disliked', 'notInterested', 'unwatched'] as const) {
+      profile[group] = profile[group].filter((movie) => !/^Seed Movie [0-9]+$/.test(movie.title));
+    }
+  }
   const candidates = await closestMovies(admin, userId, profile, recent);
   if (!candidates) {
     const popular = await popularMovies(admin, userId, recent);
@@ -89,8 +104,8 @@ async function pickMovies(
 
   const usage =
     rank && candidates.length > 0 ? await rankInTime(rank, picksPrompt(profile, candidates), timeoutMs) : null;
-  const anchors = [...profile.loved, ...profile.watched, ...profile.wanted].map((entry) => entry.title);
-  const picks = choosePicks(usage?.answer, candidates, anchors);
+  const anchors = [...profile.loved, ...profile.watched, ...profile.wanted];
+  const picks = choosePicks(usage?.answer, candidates, anchors.map((m) => m.title), anchors);
 
   if (picks.length < PICKS_PER_DAY) {
     const skip = new Set([...recent, ...picks.map((pick) => pick.tmdbId)]);
@@ -139,6 +154,7 @@ async function closestMovies(
   );
   return matches
     .filter((match) => !recent.has(match.tmdb_movie_id))
+    .filter((match) => process.env.RECS_ENGINE !== 'gemini' || !/^Seed Movie [0-9]+$/.test(match.title))
     .slice(0, CANDIDATE_COUNT)
     .map((match) => ({
       tmdbId: match.tmdb_movie_id,
@@ -191,8 +207,8 @@ async function rankInTime(rank: Rank, prompt: string, timeoutMs: number): Promis
         timer = setTimeout(() => reject(new Error('The AI took too long')), timeoutMs);
       }),
     ]);
-  } catch (error) {
-    logger.warn('DAILY_PICKS_RANK_FAILED', { error: String(error) });
+  } catch {
+    logger.warn('DAILY_PICKS_RANK_FAILED', { model: MODEL });
     return null;
   } finally {
     clearTimeout(timer);
@@ -216,6 +232,9 @@ likely to enjoy tonight.
 
 ${tasteSectionsText(profile)}
 
+## Positive influences (reference only, never recommend these)
+${[...profile.loved, ...profile.watched, ...profile.wanted].map((m) => m.tmdbId + ' ' + sanitiseForPrompt(m.title)).join('\n')}
+
 ## Candidates (choose only from these, by id)
 
 ${lines.join('\n')}
@@ -226,15 +245,17 @@ ${lines.join('\n')}
 2. Make the five feel different from each other: vary the genre, tone and era.
 3. Do not simply choose the most famous ones.
 4. For each, write a "reason" of at most ${MAX_REASON} characters, speaking to the
-   person as "you". Say what they will like about it. You may name movies they
-   loved, liked or want to watch. Never mention any other movie from the lists
-   above, and never one they disliked or passed on.
+   person as "you". Connect a specific theme, style or feeling to a movie they
+   loved or liked. If only saved movies are relevant, refer to their interest
+   without implying they watched them. Avoid spoilers and generic praise.
+5. Return influenceIds for the one to three positive movies that led to each
+   choice. Use only ids from Positive influences and name at least one in the reason.
 `.trim();
 }
 
-/** The real AI, unless RECS_ENGINE=closest turns it off, as local runs do. */
+/** Local tests and unconfigured previews stay on similarity ranking. */
 function defaultRank(): Rank | null {
-  if (process.env.RECS_ENGINE === 'closest') return null;
+  if (process.env.RECS_ENGINE === 'closest' || process.env.GEMINI_API_KEY === 'unused-locally') return null;
   return async (prompt, abortSignal) => {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const response = await ai.models.generateContent({
@@ -242,8 +263,6 @@ function defaultRank(): Rank | null {
       contents: prompt,
       config: {
         abortSignal,
-        // Choosing from a short list needs no thinking, which is slow and billed.
-        thinkingConfig: { thinkingBudget: 0 },
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
@@ -254,8 +273,12 @@ function defaultRank(): Rank | null {
               maxItems: String(PICKS_PER_DAY),
               items: {
                 type: Type.OBJECT,
-                properties: { tmdbId: { type: Type.INTEGER }, reason: { type: Type.STRING } },
-                required: ['tmdbId', 'reason'],
+                properties: {
+                  tmdbId: { type: Type.INTEGER },
+                  reason: { type: Type.STRING },
+                  influenceIds: { type: Type.ARRAY, items: { type: Type.INTEGER }, minItems: '1', maxItems: '3' },
+                },
+                required: ['tmdbId', 'reason', 'influenceIds'],
               },
             },
           },

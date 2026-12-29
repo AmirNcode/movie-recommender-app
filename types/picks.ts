@@ -4,6 +4,8 @@ export type DailyPick = MovieCard & {
   /** 1 to 5. */
   position: number;
   reason: string;
+  model?: string | null;
+  influences?: Pick<MovieCard, 'tmdbId' | 'title' | 'posterUrl'>[];
   decision: Decision | null;
 };
 

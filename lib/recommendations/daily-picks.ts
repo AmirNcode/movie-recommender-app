@@ -76,21 +76,28 @@ async function readPicks(admin: Admin, userId: string, date: string): Promise<Da
   const rows = must(
     await admin
       .from('daily_picks')
-      .select('position, tmdb_movie_id, reason')
+      .select('position, tmdb_movie_id, reason, model, influence_ids')
       .eq('user_id', userId)
       .eq('pick_date', date)
       .order('position')
   );
   const ids = rows.map((row) => row.tmdb_movie_id);
+  const allIds = [...new Set([...ids, ...rows.flatMap((row) => row.influence_ids)])];
   const [movies, decisions] = await Promise.all([
-    admin.from('movies_cache').select(CARD_COLUMNS).in('tmdb_movie_id', ids),
+    admin.from('movies_cache').select(CARD_COLUMNS).in('tmdb_movie_id', allIds),
     readDecisions(admin, userId, ids),
   ]);
   const cards = new Map(must(movies).map((row) => [row.tmdb_movie_id, toMovieCard(row)]));
 
-  return rows.flatMap(({ position, tmdb_movie_id: id, reason }) => {
+  return rows.flatMap(({ position, tmdb_movie_id: id, reason, model, influence_ids }) => {
     const card = cards.get(id);
-    return card ? [{ ...card, position, reason, decision: decisions.get(id) ?? null }] : [];
+    const influences = influence_ids.flatMap((source) => {
+      const movie = cards.get(source);
+      return movie ? [{ tmdbId: source, title: movie.title, posterUrl: movie.posterUrl }] : [];
+    });
+    return card
+      ? [{ ...card, position, reason, model, influences, decision: decisions.get(id) ?? null }]
+      : [];
   });
 }
 

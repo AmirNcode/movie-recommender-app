@@ -102,6 +102,9 @@ describe('choosing', () => {
       posterUrl: null,
       position: 1,
       reason: 'R900040',
+      model: 'gemini-3.5-flash-lite',
+      influences: [],
+      mpaRating: null,
       decision: null,
     });
   });
@@ -278,4 +281,20 @@ it('keeps older decisions out of popular picks even past a thousand rows', async
   const picks = ids(await makePicks(user.id, TODAY));
   expect(picks).toHaveLength(5);
   expect(picks).not.toContain(900001);
+});
+
+it('persists validated sources and identifies the local fallback on a mixed day', async () => {
+  await act('loved', GENRE_0);
+  const rank = async (prompt: string) => {
+    const id = Number(prompt.match(/^- id (\d+):/m)?.[1]);
+    return {
+      answer: { picks: [{ tmdbId: id, reason: 'Like your favorite', influenceIds: [900005, 900005, 123] }] },
+      outputTokens: 25, promptTokens: 400,
+    };
+  };
+  const first = ready(await makePicks(user.id, TODAY, rank));
+  expect(first.picks[0].influences?.map((movie) => movie.tmdbId)).toEqual([900005]);
+  expect(first.picks[0].model).toBe('gemini-3.5-flash-lite');
+  expect(first.picks[1].model).toBeNull();
+  expect(await loadPicks(user.id, TODAY)).toEqual(first);
 });

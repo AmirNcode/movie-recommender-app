@@ -61,7 +61,9 @@ export function loadLocalEnv(file = LOCAL_ENV_FILE) {
   }
   const values = /** @type {Record<string, string>} */ (parseEnv(text));
   assertLocalUrl(values.NEXT_PUBLIC_SUPABASE_URL);
-  return { ...values, ...FORCED };
+  // Only explicit interactive preview runs may opt in. Test workers stay offline.
+  const gemini = process.env.FILMMOO_LOCAL_GEMINI === '1' && !process.env.VITEST;
+  return { ...values, ...FORCED, RECS_ENGINE: gemini ? 'gemini' : 'closest' };
 }
 
 function main() {

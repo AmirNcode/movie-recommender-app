@@ -32,6 +32,8 @@ export type Database = {
       }
       daily_picks: {
         Row: {
+          influence_ids: number[]
+          model: string | null
           pick_date: string
           position: number
           reason: string
@@ -39,6 +41,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          influence_ids?: number[]
+          model?: string | null
           pick_date: string
           position: number
           reason: string
@@ -46,6 +50,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          influence_ids?: number[]
+          model?: string | null
           pick_date?: string
           position?: number
           reason?: string

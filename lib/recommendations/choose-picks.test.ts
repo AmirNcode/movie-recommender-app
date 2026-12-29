@@ -66,3 +66,11 @@ describe('choosePicks', () => {
     expect(ids(choosePicks(null, candidates.slice(0, 3), anchors))).toEqual([1, 2, 3]);
   });
 });
+
+it('only credits positive movies and distinguishes local matches from model picks', () => {
+  const [first, second] = choosePicks({
+    picks: [{ tmdbId: 2, reason: 'Like Alien', influenceIds: [90, 90, 999, 91] }],
+  }, candidates, anchors, anchors.map((title, i) => ({ title, tmdbId: 90 + i, genre: 'Drama' })));
+  expect(first).toMatchObject({ ranked: true, influenceIds: [90, 91] });
+  expect(second).toMatchObject({ ranked: false, influenceIds: [90, 91] });
+});

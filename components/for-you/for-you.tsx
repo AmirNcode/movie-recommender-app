@@ -2,6 +2,8 @@
 import { category } from '@/lib/ratings';
 
 import Link from 'next/link';
+import { Clock3, Sparkles } from 'lucide-react';
+import { addDays } from '@/lib/local-date';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActionBar } from '@/components/deck/action-bar';
 import { RatingSheet } from '@/components/deck/rating-sheet';
@@ -29,6 +31,44 @@ const DIRECTIONS: Record<Exclude<CardAction, number>, Direction> = {
   watched: 'up',
   loved: 'up',
 };
+
+export function PicksHeader() {
+  const { view } = usePicks();
+  const ready = view.status === 'ready';
+  const ai = ready && view.picks.length > 0 && view.picks.every((pick) => pick.model);
+  return (
+    <header className="flex min-h-16 [@media(max-height:700px)]:min-h-12 shrink-0 items-center justify-between gap-2">
+      <h1 className="font-title text-3xl leading-none">
+        {ai ? 'Your AI picks for today' : ready ? 'Your picks for today' : 'For you'}
+      </h1>
+      {ready && <Countdown key={view.date} date={view.date} />}
+    </header>
+  );
+}
+
+function Countdown({ date }: { date: string }) {
+  const { open } = usePicks();
+  // Calendar midnight in the viewer's zone, including 23- and 25-hour days.
+  const midnight = new Date(addDays(date, 1) + 'T00:00:00').getTime();
+  const [minutes, setMinutes] = useState(() => Math.max(0, Math.ceil((midnight - Date.now()) / 60000)));
+  useEffect(() => {
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((midnight - Date.now()) / 60000));
+      setMinutes(left);
+      if (!left && document.visibilityState === 'visible') void open();
+    };
+    const timer = window.setInterval(tick, 15000);
+    return () => window.clearInterval(timer);
+  }, [midnight, open]);
+  return (
+    <div className="shrink-0 text-right text-xs text-muted">
+      Next picks in
+      <p className="flex items-center justify-end gap-1 text-sm font-bold text-ink tabular-nums">
+        <Clock3 size={14} aria-hidden /> {Math.floor(minutes / 60)}h {minutes % 60}m
+      </p>
+    </div>
+  );
+}
 
 /** The day's five picks, one at a time. */
 export function ForYou() {
@@ -124,7 +164,7 @@ function Pick({ pick }: { pick: DailyPick }) {
 
   return (
     <>
-      <article className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-surface lg:flex lg:items-center">
+      <article className="relative min-h-36 flex-1 overflow-hidden rounded-card bg-surface lg:flex lg:items-center">
         <Poster
           movie={pick}
           sizes="(min-width: 480px) 448px, 100vw"
@@ -133,10 +173,9 @@ function Pick({ pick }: { pick: DailyPick }) {
           fallback={<p className="hidden p-8 text-xl text-muted lg:block">{pick.synopsis}</p>}
           className="aspect-auto size-full rounded-none lg:w-1/2 lg:shrink-0"
         />
-        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-ground from-55% to-transparent px-5 pt-20 pb-5 lg:static lg:bg-none lg:p-9">
+        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-ground from-55% to-transparent px-5 pt-16 pb-3 lg:static lg:bg-none lg:p-9">
           <h2 className="line-clamp-2 font-title text-4xl lg:text-6xl leading-[0.95] text-balance wrap-anywhere">{pick.title}</h2>
           {meta && <p className="mt-1.5">{meta}</p>}
-          <p className="mt-2 text-pretty text-muted">{pick.reason}</p>
         </div>
         <Link
           href={`/movie/${pick.tmdbId}`}
@@ -144,6 +183,26 @@ function Pick({ pick }: { pick: DailyPick }) {
           className="absolute inset-0 rounded-card -outline-offset-4"
         />
       </article>
+      <section className="shrink-0 rounded-card bg-surface px-4 py-3 [@media(max-height:700px)]:py-2 [@media(max-height:700px)]:text-sm">
+        <h3 className="flex items-center gap-2 font-bold">
+          <Sparkles size={17} aria-hidden /> Why this movie?
+          <span className="ml-auto text-xs font-normal text-muted">{pick.model ? 'Gemini' : 'Local match'}</span>
+        </h3>
+        <p className="mt-1 text-pretty leading-5 text-muted">{pick.reason}</p>
+        {!!pick.influences?.length && (
+          <div className="mt-3 flex items-center justify-between gap-3 border-t border-ink/10 pt-2">
+            <h4 className="text-sm font-semibold">Based on your taste</h4>
+            <div className="flex shrink-0 gap-1.5">
+              {pick.influences.map((movie) => (
+                <Link key={movie.tmdbId} href={'/movie/' + movie.tmdbId} aria-label={'Inspired by ' + movie.title}
+                  title={movie.title} className="block w-10 rounded-poster [@media(max-height:700px)]:w-8">
+                  <Poster movie={movie} sizes="40px" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
       <p className="sr-only" aria-live="polite">
         {`Pick ${pick.position} of 5: ${pick.title}`}
       </p>
