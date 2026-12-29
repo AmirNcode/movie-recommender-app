@@ -1,7 +1,6 @@
 /**
  * Seeds throwaway Supabase auth users for the e2e specs and deletes them
- * afterward. The smoke spec uses one user; the Movie Night spec (S6) needs
- * three (host, guest, and a third account for the RLS-denial check).
+ * afterward. Only the Movie Night host needs an account.
  *
  * Runs only against the local database: loadLocalEnv throws, before any user is
  * created, when .env.localdb is missing or points anywhere else.
@@ -36,8 +35,6 @@ export default async function globalSetup() {
     layout: ['LAYOUT_EMAIL', 'LAYOUT_PASSWORD'],
     details: ['DETAILS_EMAIL', 'DETAILS_PASSWORD'],
     a: ['MN_A_EMAIL', 'MN_A_PASSWORD'],
-    b: ['MN_B_EMAIL', 'MN_B_PASSWORD'],
-    c: ['MN_C_EMAIL', 'MN_C_PASSWORD'],
   };
 
   const createdIds: string[] = [];

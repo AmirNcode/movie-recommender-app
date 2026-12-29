@@ -1,31 +1,27 @@
-/**
- * Shared types for Movie Night (S6) — the two-user match mode.
- */
 import type { MovieCard } from '@/types/cards';
 
-/** Lifecycle of a movie night. */
-export type MovieNightStatus = 'waiting' | 'active' | 'matched' | 'expired';
+export type Rule = 'everyone' | 'majority';
+export type Filters = { genres: number[]; ratings: string[] };
+export type NightCommand =
+  | ({ kind: 'create'; nickname: string; rule: Rule } & Filters)
+  | ({ kind: 'configure'; code: string } & Filters)
+  | { kind: 'join'; code: string; nickname: string }
+  | { kind: 'read' | 'start' | 'end' | 'save'; code: string }
+  | { kind: 'vote'; code: string; movie: number; yes: boolean };
 
-/** One card in the shared deck: movie metadata plus its shared rank. */
-export type MovieNightCard = MovieCard & { rank: number };
-
-/** A newly created or joined night's identifiers. */
-export type MovieNightHandle = {
-  nightId: string;
+export type Room = {
+  phase: 'lobby' | 'active' | 'matched' | 'finished';
   code: string;
-  isHost: boolean;
+  nickname: string;
+  host: boolean;
+  players: { nickname: string; host: boolean }[];
+  rule: Rule;
+  threshold: number;
+  genres: string[];
+  ratings: string[];
+  cards: MovieCard[];
+  voted: number;
+  total: number;
 };
-
-/** Full client-facing snapshot of a night: state + the shared deck. */
-export type MovieNightSnapshot = {
-  status: MovieNightStatus;
-  isHost: boolean;
-  matchedTmdbId: number | null;
-  cards: MovieNightCard[];
-};
-
-/** Result of casting a single vote. */
-export type MovieNightVoteResult = {
-  matched: boolean;
-  matchedTmdbId: number | null;
-};
+export type NightView = Room | { phase: 'invite' } | { phase: 'ended' };
+export type NightResult = { error: string } | { view: NightView; signedIn: boolean };

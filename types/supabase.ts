@@ -256,6 +256,80 @@ export type Database = {
         }
         Relationships: []
       }
+      night_members: {
+        Row: {
+          account: string | null
+          guest_hash: string | null
+          id: string
+          joined_at: string
+          nickname: string
+          room: string
+          votes: boolean[]
+        }
+        Insert: {
+          account?: string | null
+          guest_hash?: string | null
+          id?: string
+          joined_at?: string
+          nickname: string
+          room: string
+          votes?: boolean[]
+        }
+        Update: {
+          account?: string | null
+          guest_hash?: string | null
+          id?: string
+          joined_at?: string
+          nickname?: string
+          room?: string
+          votes?: boolean[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "night_members_room_fkey"
+            columns: ["room"]
+            isOneToOne: false
+            referencedRelation: "night_rooms"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      night_rooms: {
+        Row: {
+          code: string
+          created_at: string
+          deck: number[]
+          genres: string[]
+          host_id: string
+          phase: string
+          ratings: string[]
+          rule: string
+          winner: number | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          deck?: number[]
+          genres?: string[]
+          host_id: string
+          phase?: string
+          ratings?: string[]
+          rule: string
+          winner?: number | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          deck?: number[]
+          genres?: string[]
+          host_id?: string
+          phase?: string
+          ratings?: string[]
+          rule?: string
+          winner?: number | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           cinema_dna: Json | null
@@ -626,6 +700,7 @@ export type Database = {
         Args: { p_date: string; p_user_id: string }
         Returns: string
       }
+      claim_night_choices: { Args: { p_secret: string }; Returns: number }
       enqueue_user_movies: {
         Args: { p_movies: Json; p_user_id: string }
         Returns: number
@@ -708,6 +783,16 @@ export type Database = {
       matches_movie_filters: {
         Args: { p_genre: string; p_rating: string; p_user: string }
         Returns: boolean
+      }
+      night_step: {
+        Args: {
+          p_account?: string
+          p_code: string
+          p_command: string
+          p_guest_hash?: string
+          p_input?: Json
+        }
+        Returns: Json
       }
       rebuild_movie_pool: { Args: { p_tmdb_ids: number[] }; Returns: number }
       record_card_action: {

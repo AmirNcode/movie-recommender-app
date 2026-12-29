@@ -1,3 +1,5 @@
+import { cookies } from 'next/headers';
+import { NightImport } from '@/components/night/import';
 import { TrialImport } from '@/components/trial/trial-import';
 import { redirect } from 'next/navigation';
 import { AppProviders } from '@/components/app-providers';
@@ -16,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppProviders userId={user.id}>
       <div className="with-tabs flex min-h-dvh flex-col pb-(--tabs-height)">
+        {(await cookies()).has('filmmoo-night') && <NightImport />}
         <TrialImport userId={user.id} />
         {children}
         <TabBar />

@@ -10,6 +10,7 @@ import { TMDB_GENRES } from '@/lib/tmdb-genres';
 type Props = {
   genres: number[];
   ratings: string[];
+  roomOnly?: boolean;
   /** Runs after the choice is saved. */
   onSaved: (genres: number[], ratings: string[]) => void;
 };
@@ -23,7 +24,7 @@ export function FilterSheet({ open, onClose, ...form }: Props & { open: boolean;
   );
 }
 
-function FilterForm({ genres, ratings, onSaved }: Props) {
+function FilterForm({ genres, ratings, roomOnly, onSaved }: Props) {
   const [allowed, setAllowed] = useState(ratings);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set(genres));
   const [isSaving, setIsSaving] = useState(false);
@@ -37,6 +38,10 @@ function FilterForm({ genres, ratings, onSaved }: Props) {
 
   async function save(ids: number[], certificates = allowed) {
     if (isSaving) return;
+    if (roomOnly) {
+      onSaved(ids, certificates);
+      return;
+    }
     setIsSaving(true);
     setError(null);
     const result = await setPreferences(ids, {}, certificates).catch(() => null);

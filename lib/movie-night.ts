@@ -1,6 +1,5 @@
 /**
- * Server-side helpers for Movie Night (S6): join-code generation/normalisation
- * and the shared deck size. Codes are 6 characters from the A–Z2–9 alphabet
+ * Server-side helpers for Movie Night: join-code generation/normalisation. Codes are 6 characters from the A–Z2–9 alphabet
  * (digits 0/1 omitted at the source to avoid O/0 and I/1 confusion when a code
  * is read aloud or typed).
  */
@@ -10,9 +9,6 @@ import { randomInt } from 'node:crypto';
 const CODE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ23456789';
 
 export const MOVIE_NIGHT_CODE_LENGTH = 6;
-
-/** Number of shared cards dealt into a night's deck at join time. */
-export const MOVIE_NIGHT_DECK_SIZE = 30;
 
 /** Generates a random 6-char join code from the A–Z2–9 alphabet. */
 export function generateMovieNightCode(): string {
