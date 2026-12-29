@@ -6,6 +6,7 @@ import type { MovieCard, Rating, Decision } from '@/types/cards';
 import { CARD_COLUMNS, toMovieCard, isMovieId } from './movie-card';
 
 export type MovieDetails = MovieCard & {
+  cast: string[];
   reason: string | null;
   onList: boolean;
   rating: Rating | null;
@@ -16,7 +17,7 @@ export async function loadMovieDetails(client: SupabaseClient<Database>, tmdbId:
   if (!isMovieId(tmdbId)) return null;
   // All personal reads use the caller's session and row policies.
   const [cache, saved, event, state, pick] = await Promise.all([
-    client.from('movies_cache').select(CARD_COLUMNS).eq('tmdb_movie_id', tmdbId).maybeSingle().throwOnError(),
+    client.from('movies_cache').select(`${CARD_COLUMNS}, top_actors`).eq('tmdb_movie_id', tmdbId).maybeSingle().throwOnError(),
     client.from('watchlists').select('*').eq('tmdb_movie_id', tmdbId).maybeSingle().throwOnError(),
     client
       .from('swipe_events')
@@ -58,6 +59,7 @@ export async function loadMovieDetails(client: SupabaseClient<Database>, tmdbId:
   const action = recent === 'want_to_watch' ? saved.data && recent : last && recent;
   return {
     ...toMovieCard(card),
+    cast: (cache.data?.top_actors ?? []).filter((name) => name?.trim()).slice(0, 3),
     rating,
     onList: !!saved.data,
     reason: pick.data?.reason ?? saved.data?.recommendation_reason ?? event.data?.recommendation_reason ?? null,

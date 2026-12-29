@@ -15,6 +15,13 @@
   --radius-button: 16px;
   --radius-poster: 12px;
 
+  --animate-reaction: reaction 180ms ease-out;
+  @keyframes reaction {
+    from { transform: scale(0.8) rotate(-8deg); }
+    60% { transform: scale(1.12) rotate(3deg); }
+    to { transform: scale(1); }
+  }
+
   --animate-carpet: carpet 220ms ease-out;
   @keyframes carpet {
     from {

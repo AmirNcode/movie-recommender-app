@@ -5,6 +5,10 @@ import { Sheet } from '@/components/ui/sheet';
 import { isScore, labels, verdict } from '@/lib/ratings';
 import type { Rating, Score } from '@/types/cards';
 
+const reactions: Record<Score, string> = {
+  1: '😖', 1.5: '🙁', 2: '😑', 2.5: '😐', 3: '🙂', 3.5: '😊', 4: '😄', 4.5: '😍', 5: '🤩',
+};
+
 export function RatingSheet({
   open,
   movieTitle,
@@ -41,8 +45,13 @@ export function RatingSlider({ current, onRate }: { current: Rating | null; onRa
   const label = labels[verdict(score)];
   return (
     <div className="mt-4">
-      <div className="flex items-baseline justify-between">
-        <span className="font-title text-3xl">{label}</span>
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-2">
+          <span key={score} aria-hidden="true" className="text-3xl leading-none motion-safe:animate-reaction">
+            {reactions[score]}
+          </span>
+          <span className="font-title text-3xl">{label}</span>
+        </span>
         <span className="text-xl font-bold tabular-nums">{score.toFixed(1)} <span className="text-muted">/ 5</span></span>
       </div>
       <input

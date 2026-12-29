@@ -64,6 +64,11 @@ export function Details({ movie }: { movie: MovieDetails }) {
           <h1 className="font-title text-4xl leading-none wrap-anywhere">{movie.title}</h1>
           <p className="mt-2 text-muted">{metaLine(movie)}</p>
           <p>{movie.genre}</p>
+          {movie.cast.length > 0 && (
+            <p className="mt-2 text-sm leading-5 text-muted wrap-anywhere">
+              <span className="font-semibold text-ink">Starring</span> {movie.cast.join(', ')}
+            </p>
+          )}
           {rating && <p className="mt-3 font-bold">{ratingLabel(rating)}</p>}
         </div>
       </div>
