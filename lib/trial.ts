@@ -6,10 +6,13 @@ import { ratingsIn } from './trial-taste';
 import type { CardAction } from '@/types/cards';
 export type TrialSwipe = { opId: string; tmdbId: number; action: CardAction };
 const key = 'filmmoo.trial.v1';
+const isUnique = (values: unknown[]) => new Set(values).size === values.length;
 export function validTrial(value: unknown): value is TrialSwipe[] {
   return (
     Array.isArray(value) &&
     value.length <= ONBOARDING_TITLES.length &&
+    isUnique(value.map((v) => v?.tmdbId)) &&
+    isUnique(value.map((v) => String(v?.opId).toLowerCase())) &&
     value.every(
       (v) =>
         v &&

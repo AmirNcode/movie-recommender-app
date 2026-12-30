@@ -124,3 +124,60 @@ test('a choice made again after an undo the server has not seen yet is saved', a
     .throwOnError();
   expect(data).toEqual([{ latest_action: 'want_to_watch' }]);
 });
+
+test('ratings from Swipe and Library are saved, and lead back to where they came from', async ({ page }) => {
+  await logIn(page, '/swipe', 'DETAILS');
+  await expect(top(page)).toBeVisible();
+  const title = await top(page).innerText();
+  const tmdb_movie_id = await idOf(title);
+  const stored = async () =>
+    (
+      await admin()
+        .from('swipe_states')
+        .select('latest_action, score')
+        .match({ user_id: process.env.DETAILS_ID!, tmdb_movie_id })
+        .throwOnError()
+    ).data;
+  const rate = async (key: string) => {
+    await page.getByRole('button', { name: 'Seen it' }).click();
+    await page.getByRole('slider').press(key);
+    await page.getByRole('button', { name: 'Save rating' }).click();
+  };
+
+  await openDetails(page, title);
+  await rate('End');
+  await expect(page).toHaveURL('/swipe');
+  await expect(top(page)).not.toHaveText(title);
+  await expect.poll(stored).toEqual([{ latest_action: 'loved', score: 5 }]);
+
+  await page.goto('/library?list=seen');
+  await page.getByRole('button', { name: title + ', Loved · 5/5' }).click();
+  await page.getByRole('link', { name: /details/i }).click();
+  await expect(page).toHaveURL(/from=library&list=seen/);
+  await rate('Home');
+  await expect(page).toHaveURL('/library?list=seen');
+  await expect(page.getByRole('button', { name: title + ', Disliked · 1/5' })).toBeVisible();
+  await expect.poll(stored).toEqual([{ latest_action: 'disliked', score: 1 }]);
+
+  // Choices made while nothing can be saved: the last one counts, also when it is the one from before.
+  await page.route('**/api/actions', (route) => route.abort());
+  const address = `/movie/${tmdb_movie_id}?from=library&list=seen`;
+  await page.goto(address);
+  await page.getByRole('button', { name: 'Want to watch', exact: true }).click();
+  await expect(page).toHaveURL('/library?list=seen');
+  await page.goto(address);
+  await rate('Home');
+  await expect(page).toHaveURL('/library?list=seen');
+  await page.unroute('**/api/actions');
+  const events = async () =>
+    (
+      await admin()
+        .from('swipe_events')
+        .select('action')
+        .match({ user_id: process.env.DETAILS_ID!, tmdb_movie_id })
+        .order('created_at')
+        .throwOnError()
+    ).data!.map(({ action }) => action);
+  await expect.poll(events, { timeout: 15_000 }).toEqual(['loved', 'disliked', 'want_to_watch', 'disliked']);
+  expect(await stored()).toEqual([{ latest_action: 'disliked', score: 1 }]);
+});

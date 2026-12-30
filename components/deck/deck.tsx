@@ -177,7 +177,8 @@ function Card({
       }}
       onDragEnd={onDragEnd}
       initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: index === 0 ? 1 : 0.95 }}
+      // To the middle too: Undo can bring a card back while it is still leaving.
+      animate={{ x: 0, y: 0, opacity: 1, scale: index === 0 ? 1 : 0.95 }}
       exit="leave"
       variants={{
         leave: (direction: Direction) => ({

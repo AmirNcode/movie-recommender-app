@@ -20,7 +20,7 @@ async function fitsEveryWidth(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
 }
 
-test('the card opens at five ratings, can be shared, and is gone when sharing stops', async ({ page, browser }) => {
+test('the card opens at five ratings, can be shared, and is gone when sharing stops', async ({ page, browser, baseURL }) => {
   await rate(1, 2, 3, 4);
   await logIn(page, '/library/taste', 'TASTE');
   await expect(page.getByText('4 of 5')).toBeVisible();
@@ -65,10 +65,11 @@ test('the card opens at five ratings, can be shared, and is gone when sharing st
 
     const revision = new URL(url).searchParams.get('v')!;
     const image = await friend.locator('meta[property="og:image"]').getAttribute('content');
-    expect(image).toContain(`v=${revision}`);
+    // Chat apps fetch this address, so it must be whole.
+    expect(image).toBe(`${baseURL}${new URL(url).pathname}/image?v=${revision}`);
     expect(await friend.locator('meta[name="twitter:image"]').getAttribute('content')).toBe(image);
     const { pathname, search } = new URL(image!);
-    const picture = await friend.request.get(pathname + search);
+    const picture = await friend.request.get(image!);
     expect(picture.headers()['content-type']).toBe('image/png');
     expect((await friend.request.post('/api/taste/card', { data: { userId: process.env.TASTE_ID } })).status()).toBe(401);
     // The image optimizer would keep a copy for hours.

@@ -81,7 +81,7 @@ export function choosePicks(
       shared: genres.filter((name) => genresOf(movie.genre).includes(name)),
     })).filter((match) => match.shared.length).sort((a, b) => b.shared.length - a.shared.length);
     const best = similar[0];
-    if (!best) return { tmdbId, reason: answered.has(tmdbId) ? reason : DIFFERENT_REASON, ranked: false, influenceIds: [] };
+    if (!best) return { tmdbId, reason: DIFFERENT_REASON, ranked: false, influenceIds: [] };
     const shared = best.shared.slice(0, 2);
     const matches = similar.filter(({ shared: list }) => shared.every((name) => list.includes(name))).slice(0, 2);
     const titles = matches.map(({ movie }) => movie.title).join(' and ');

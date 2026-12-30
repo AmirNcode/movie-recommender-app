@@ -160,3 +160,11 @@ describe('isTasteCard', () => {
     [{ ...card, loved: Array(4).fill({ title: 'A', posterUrl: null }) }],
   ])('refuses %j', (value) => expect(isTasteCard(value)).toBe(false));
 });
+
+it('leaves out a poster address that is too long to store, so that the card can be shown', () => {
+  const posterUrl = `https://image.tmdb.org/t/p/w500/${'a'.repeat(200)}.jpg`;
+  const entry = { title: 'Heat', year: 1995, director: null, genre: 'Crime', posterUrl, action: 5 as const };
+  const { card } = buildTaste(Array.from({ length: 5 }, () => entry));
+  expect(card!.loved[0]).toEqual({ title: 'Heat', posterUrl: null });
+  expect(isTasteCard(card)).toBe(true);
+});

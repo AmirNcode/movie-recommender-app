@@ -32,6 +32,13 @@ it('accepts a choice for every trial movie, and no more', () => {
   expect(validTrial([...all('loved'), all('loved')[0]])).toBe(false);
 });
 
+it('refuses a movie or a choice that is there twice', () => {
+  const [first, second] = all('loved');
+  expect(validTrial([first, second])).toBe(true);
+  expect(validTrial([first, { ...second, tmdbId: first.tmdbId }])).toBe(false);
+  expect(validTrial([first, { ...second, opId: first.opId.toUpperCase() }])).toBe(false);
+});
+
 it('opens the taste card after an import that saved enough ratings for one', () => {
   const card = all(5).slice(0, 5);
   const noCard = all('want_to_watch').slice(0, 5);

@@ -10,6 +10,18 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-29-taste-card-design.md`
 
+## Status
+
+Built on 2026-12-29 and going out as one release. Where the code differs from the tasks below, the code is right:
+
+- The movie page always saves a choice, also the same one again. Comparing with what the server had was wrong when another tab or a waiting undo had changed it.
+- Stop sharing keeps the `taste_cards` row without its card, under a new id, so that an older tab cannot publish again. The plan deletes the row.
+- `/api/taste/card` is a POST that names the account the page was opened for.
+- The deck ignores taps for 300 ms after a choice on any screen (`lib/tap-lock.ts`), not whenever it mounts.
+- AI picks that are too alike give way to closer matches, and popular movies come in before two picks share a main genre.
+
+Still to check on the live site: Share and Save image on a phone, fonts and pictures on Netlify, and whether Netlify's image service (`/.netlify/images?url=/t/<id>/image`) keeps a picture after Stop sharing. It does not read `images.localPatterns`. The privacy page does not mention public card links yet.
+
 ## Global constraints
 
 - Each of these needs Amir's yes: commit, push, PR, merge, deploy, live database write, E2E run, font download, settings change.

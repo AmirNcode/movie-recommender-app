@@ -111,6 +111,8 @@ it('only credits positive movies and distinguishes local matches from model pick
 it('does not call a movie a close match when it shares nothing with what they like', () => {
   const picks = choosePicks(null, candidates, anchors, [{ title: 'Heat', tmdbId: 90, genre: 'Drama' }]);
   expect(picks[0].reason).toBe('Shares drama with Heat.');
+  const unexplained = { picks: [{ tmdbId: 2, reason: ' ', influenceIds: [90] }] };
+  expect(choosePicks(unexplained, candidates, anchors, [{ title: 'Heat', tmdbId: 90, genre: 'Drama' }])[0]).toEqual(picks[1]);
   expect(picks[1]).toEqual({
     tmdbId: 2,
     reason: 'Something different from your usual picks.',

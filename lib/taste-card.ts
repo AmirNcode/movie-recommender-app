@@ -80,7 +80,8 @@ const isLiked = (entry: Rated) => POINTS[verdict(entry.action)] > 0;
 const scoreOf = (rating: Rating) => (isScore(rating) ? rating : OLD_SCORES[verdict(rating)]);
 /** The genres with a character: not TV Movie, which says nothing about taste. */
 const tasteGenres = (entry: TasteEntry) => genresOf(entry.genre).filter((name) => name in CHARACTERS);
-const isPoster = (url: string | null) => url !== null && /^https:\/\/image\.tmdb\.org\/t\/p\/[\w/.-]+$/.test(url);
+const isPoster = (url: string | null) =>
+  url !== null && url.length <= MAX_TEXT && /^https:\/\/image\.tmdb\.org\/t\/p\/[\w/.-]+$/.test(url);
 
 /** Adds up a number for each name, largest total first. Ties keep the order they came in. */
 function rank<T extends string | number>(pairs: [T, number][]): [T, number][] {
