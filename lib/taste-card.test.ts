@@ -111,6 +111,13 @@ describe('favorites', () => {
     const card = cardOf(many(5, 5, { posterUrl: 'https://evil.example/a.jpg' }));
     expect(card.loved[0].posterUrl).toBeNull();
   });
+  it('drops a poster address that could lead to a full-size picture', () => {
+    // People can write their own swipe details, and this resolves to /t/p/original/a.jpg.
+    const posterUrl = 'https://image.tmdb.org/t/p/x/../original/a.jpg';
+    const card = cardOf(many(5, 5, { posterUrl }));
+    expect(card.loved[0].posterUrl).toBeNull();
+    expect(isTasteCard({ ...card, loved: [{ title: 'A', posterUrl }] })).toBe(false);
+  });
 });
 
 describe('trait', () => {
