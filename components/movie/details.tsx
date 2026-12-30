@@ -1,8 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { shareRecommendation } from '@/actions/movies';
 import { useDeck } from '@/components/deck-provider';
+import { usePicks } from '@/components/picks-provider';
 import { ActionBar } from '@/components/deck/action-bar';
 import { RatingSheet } from '@/components/deck/rating-sheet';
 import { Poster } from '@/components/ui/poster';
@@ -11,23 +12,36 @@ import type { MovieDetails } from '@/lib/movie-details';
 import type { CardAction } from '@/types/cards';
 import { ratingLabel } from '@/lib/ratings';
 import { metaLine } from '@/lib/movie-meta';
+import type { MovieOrigin } from '@/lib/routes';
+import { lockTaps } from '@/lib/tap-lock';
 import { Trailer } from './trailer';
 import { Providers } from './providers';
 
-export function Details({ movie }: { movie: MovieDetails }) {
+/** `path` is where the person came from. A choice takes them back there. */
+export function Details({ movie, origin, path }: { movie: MovieDetails; origin: MovieOrigin; path: string }) {
   const router = useRouter(),
     toast = useToast();
   const { act } = useDeck();
-  const [rating, rate] = useState(movie.rating);
-  const [choice, set] = useState(movie.onList ? 'want_to_watch' : movie.decision?.action);
+  const { view, keep } = usePicks();
+  const picks = origin === 'for-you' && view.status === 'ready' ? view.picks : [];
+  const pick = picks.find((item) => item.tmdbId === movie.tmdbId);
+  const saved = movie.onList ? 'want_to_watch' : movie.decision?.action;
+  const choice = pick?.decision?.action ?? saved;
+  const rating = choice && choice !== 'want_to_watch' && choice !== 'not_interested' ? choice : movie.rating;
+  /** One choice per visit: a second tap must not save again while the page changes. */
+  const isDone = useRef(false);
   const [open, show] = useState(false);
   function choose(action: CardAction) {
+    if (isDone.current) return;
+    isDone.current = true;
+    lockTaps();
     show(false);
-    if (action === choice) return;
-    act(movie, action);
-    set(action);
-    if (action !== 'want_to_watch' && action !== 'not_interested') rate(action);
+    // Saved even when it looks like the choice from before: that one may have
+    // been changed or undone since, here or in another tab.
+    if (pick) keep(pick, action);
+    else act(movie, action, origin === 'swipe' ? 'swipe' : undefined);
     toast(action === 'want_to_watch' ? 'Saved to your list' : 'Choice saved');
+    router.replace(path);
   }
   async function share() {
     try {
@@ -48,7 +62,7 @@ export function Details({ movie }: { movie: MovieDetails }) {
       <header className="flex justify-between">
         <button
           className="min-h-11 px-3"
-          onClick={() => (history.length > 1 ? router.back() : router.replace('/swipe'))}
+          onClick={() => (history.length > 1 ? router.back() : router.replace(path))}
         >
           ← Back
         </button>

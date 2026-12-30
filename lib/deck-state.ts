@@ -15,14 +15,18 @@ export const emptyDeck: DeckState = { movies: [], history: [], external: new Map
  * swiped, so those are left out, and so are the ones in `unsaved`.
  */
 export function addMovies(deck: DeckState, more: MovieCard[], unsaved: ReadonlySet<number>): DeckState {
+  return { ...deck, movies: [...deck.movies, ...fresh(deck, more, unsaved)] };
+}
+
+/** Which of these the deck does not have yet, and nobody has decided on. */
+export function fresh(deck: DeckState, more: MovieCard[], unsaved: ReadonlySet<number> = new Set()): MovieCard[] {
   const known = new Set([
     ...unsaved,
     ...deck.external.keys(),
     ...deck.movies.map(idOf),
     ...deck.history.map((entry) => idOf(entry.movie)),
   ]);
-  const added = more.filter((movie) => !known.has(movie.tmdbId) && known.add(movie.tmdbId));
-  return { ...deck, movies: [...deck.movies, ...added] };
+  return more.filter((movie) => !known.has(movie.tmdbId) && known.add(movie.tmdbId));
 }
 
 export function decide(deck: DeckState, movie: MovieCard, opId: string): DeckState {

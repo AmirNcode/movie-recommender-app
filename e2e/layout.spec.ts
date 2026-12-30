@@ -17,7 +17,7 @@ test('keyboard deck, reduced motion and responsive controls', async ({ page }) =
     if (key === 'u') await expect(top).toHaveText(first);
     expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
   }
-  for (const path of ['swipe', 'for-you', 'library', 'profile', 'group', 'movie/900001', 'onboarding']) {
+  for (const path of ['swipe', 'for-you', 'library', 'library/taste', 'profile', 'group', 'movie/900001', 'onboarding']) {
     await page.goto('/' + path);
     await page.waitForLoadState('networkidle');
     if (path === 'for-you') await expect(page.locator('article h2')).toBeVisible();
@@ -27,7 +27,9 @@ test('keyboard deck, reduced motion and responsive controls', async ({ page }) =
         Array.from(document.querySelectorAll('button,a,input'))
           .filter((el) => !el.closest('[inert]'))
           .flatMap((el) => {
-            const { width, height } = el.getBoundingClientRect();
+            // A hidden radio button is tapped through its label.
+            const target = el.matches('label input.sr-only') ? el.closest('label')! : el;
+            const { width, height } = target.getBoundingClientRect();
             return width > 0 && (width < 44 || height < 44) ? [el.outerHTML.slice(0, 100)] : [];
           }),
       );

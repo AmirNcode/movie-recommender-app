@@ -2,7 +2,16 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useOutbox } from '@/components/outbox-provider';
-import { addMovies, changeElsewhere, decide, dropSwipe, emptyDeck, undoLast, type DeckState } from '@/lib/deck-state';
+import {
+  addMovies,
+  changeElsewhere,
+  decide,
+  dropSwipe,
+  emptyDeck,
+  fresh,
+  undoLast,
+  type DeckState,
+} from '@/lib/deck-state';
 import type { CardAction, MovieCard } from '@/types/cards';
 
 /** Asks for more when this few are left. */
@@ -18,6 +27,8 @@ type DeckValue = {
   /** Saves a swipe and takes the movie off the deck, wherever it was chosen. */
   act: (movie: MovieCard, action: CardAction, source?: 'swipe') => string;
   forget: (movie: MovieCard) => void;
+  /** Leaves out movies that were decided on, also when the server does not know it yet. */
+  fresh: (movies: MovieCard[]) => MovieCard[];
   undo: () => void;
   /** Reverses one swipe, whichever it was, without putting its movie back on top. */
   undoOne: (opId: string) => void;
@@ -41,7 +52,7 @@ export function useDeck(): DeckValue {
 
 /** Holds the deck above the screens, so that coming back shows the same card. */
 export function DeckProvider({ children }: { children: ReactNode }) {
-  const { act: save, forget: forgetSaved, undo: reverse, flush, pendingMovieIds } = useOutbox();
+  const { act: save, forget: forgetSaved, undo: reverse, flush, pendingMovieIds, state } = useOutbox();
   const [deck, setDeck] = useState<DeckState>(emptyDeck);
   const [ratings, setRatings] = useState<string[]>([]);
   const [genres, setGenres] = useState<number[] | null>(null);
@@ -130,6 +141,8 @@ export function DeckProvider({ children }: { children: ReactNode }) {
     return fetchMore();
   }, [fetchMore, update]);
 
+  // Not read from storage before this says so: the server's page cannot know it.
+  const hasUnsaved = state.waiting > 0;
   const value = useMemo<DeckValue>(() => {
     const whenEmpty = { idle: 'idle', running: 'loading', done: 'empty', failed: 'error' } as const;
     return {
@@ -138,6 +151,7 @@ export function DeckProvider({ children }: { children: ReactNode }) {
       start,
       act,
       forget,
+      fresh: (movies) => fresh(deck, movies, hasUnsaved ? pendingMovieIds() : undefined),
       undo,
       undoOne,
       canUndo: deck.history.length > 0,
@@ -147,7 +161,7 @@ export function DeckProvider({ children }: { children: ReactNode }) {
       ratings,
       setRatings,
     };
-  }, [act, forget, deck, genres, ratings, load, reload, start, undo, undoOne]);
+  }, [act, forget, deck, genres, hasUnsaved, pendingMovieIds, ratings, load, reload, start, undo, undoOne]);
 
   return <DeckContext.Provider value={value}>{children}</DeckContext.Provider>;
 }

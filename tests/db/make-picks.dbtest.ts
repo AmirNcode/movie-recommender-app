@@ -71,7 +71,9 @@ describe('choosing', () => {
     await act('not_interested', [900035]);
     const picks = ids(await makePicks(user.id, TODAY));
     expect(new Set(picks).size).toBe(5);
-    expect(picks.filter((id) => id % 5 === 0).length).toBeGreaterThanOrEqual(3);
+    // The closest movie is of the genre they love. The other four each bring another one.
+    expect(picks[0] % 5).toBe(0);
+    expect(new Set(picks.map((id) => id % 5)).size).toBe(5);
     for (const id of [...GENRE_0, 900030, 900035]) expect(picks).not.toContain(id);
   });
 
@@ -88,20 +90,27 @@ describe('choosing', () => {
 
   it('uses the answer from the AI, in its order, with full details', async () => {
     await act('loved', GENRE_0);
-    const rank = answers([900040, 900030, 900050, 900045, 900035].map((tmdbId) => ({ tmdbId, reason: `R${tmdbId}` })));
+    // One movie of each genre from what was offered, the genre they love last.
+    const chosen: number[] = [];
+    const rank = async (prompt: string): Promise<RankResult> => {
+      const offered = [...prompt.matchAll(/^- id (\d+):/gm)].map((match) => Number(match[1]));
+      chosen.push(...[4, 3, 2, 1, 0].map((genre) => offered.findLast((id) => id % 5 === genre)!));
+      return { answer: { picks: chosen.map((tmdbId) => ({ tmdbId, reason: `R${tmdbId}` })) }, promptTokens: 1, outputTokens: 1 };
+    };
     const response = ready(await makePicks(user.id, TODAY, rank));
-    expect(ids(response)).toEqual([900040, 900030, 900050, 900045, 900035]);
+    expect(ids(response)).toEqual(chosen);
     expect(response.date).toBe(TODAY);
-    expect(response.picks[0]).toEqual({
-      tmdbId: 900040,
-      title: 'Seed Movie 040',
-      year: 2010,
-      director: 'Seed Director 0',
+    const n = chosen[4] - 900000;
+    expect(response.picks[4]).toEqual({
+      tmdbId: chosen[4],
+      title: `Seed Movie ${String(n).padStart(3, '0')}`,
+      year: 1970 + (n % 55),
+      director: `Seed Director ${n % 20}`,
       genre: 'Action',
-      synopsis: 'A made-up movie for testing, number 40.',
+      synopsis: `A made-up movie for testing, number ${n}.`,
       posterUrl: null,
-      position: 1,
-      reason: 'R900040',
+      position: 5,
+      reason: `R${chosen[4]}`,
       model: 'gemini-3.5-flash-lite',
       influences: [],
       mpaRating: null,
@@ -126,11 +135,12 @@ describe('choosing', () => {
       .from('user_movie_queue')
       .select('tmdb_movie_id')
       .eq('user_id', user.id)
-      .order('queue_rank')
-      .limit(5);
+      .order('queue_rank');
     const rank = answers([]);
     const response = ready(await makePicks(user.id, TODAY, rank));
-    expect(ids(response)).toEqual(queue.data!.map((row) => row.tmdb_movie_id));
+    const queued = queue.data!.map((row) => row.tmdb_movie_id);
+    expect(ids(response)[0]).toBe(queued[0]);
+    expect(new Set(response.picks.map((pick) => pick.genre)).size).toBe(5);
     expect(new Set(response.picks.map((pick) => pick.reason))).toEqual(
       new Set(['A popular pick while we learn your taste.'])
     );
@@ -183,6 +193,51 @@ describe('when something goes wrong', () => {
     });
     await expect(makePicks(user.id, TODAY, broken)).rejects.toThrow('broken');
     expect(ids(await makePicks(user.id, TODAY))).toHaveLength(5);
+  });
+});
+
+describe('five different movies', () => {
+  const genresOf = (response: PicksResponse) => ready(response).picks.map((pick) => pick.genre?.split(', ')[0]);
+
+  it('repairs an answer of five alike, keeping the first', async () => {
+    await act('loved', GENRE_0);
+    const alike = answers([900040, 900030, 900050, 900045, 900035].map((tmdbId) => ({ tmdbId, reason: `R${tmdbId}` })));
+    const response = ready(await makePicks(user.id, TODAY, alike));
+    expect(response.picks[0]).toMatchObject({ tmdbId: 900040, reason: 'R900040' });
+    expect(new Set(genresOf(response)).size).toBe(5);
+    expect(response.picks.slice(1).every((pick) => pick.reason === 'Something different from your usual picks.')).toBe(true);
+  });
+
+  it('looks past the closest hundred, and past a popular list of one genre', async () => {
+    // Their ids are far above any real movie, which the local catalogue may hold.
+    // 150 more of the genre they love: closer than anything else in the pool, and 60 are ranked above it.
+    const { embedding } = (
+      await admin.from('movies_cache').select('embedding').eq('tmdb_movie_id', GENRE_0[0]).single().throwOnError()
+    ).data!;
+    const extra = Array.from({ length: 150 }, (_, i) => 2_000_000_001 + i);
+    await admin
+      .from('movies_cache')
+      .upsert(
+        extra.map((id, i) => ({ tmdb_movie_id: id, title: `Extra ${id}`, genre: 'Action', embedding, pool_rank: i < 60 ? i - 200 : 1000 + i }))
+      )
+      .throwOnError();
+    try {
+      await act('loved', GENRE_0);
+      const matches = await admin
+        .rpc('match_candidates', { p_user_id: user.id, p_query: embedding!, p_count: 400 })
+        .throwOnError();
+      expect(matches.data!.length).toBeGreaterThan(200);
+      const closest = await makePicks(user.id, TODAY);
+      expect(genresOf(closest)[0]).toBe('Action');
+      expect(new Set(genresOf(closest)).size).toBe(5);
+
+      // Someone we know nothing about gets popular movies.
+      user = await createTestUser();
+      await saveUnknown(5);
+      expect(new Set(genresOf(await makePicks(user.id, TODAY))).size).toBe(5);
+    } finally {
+      await admin.from('movies_cache').delete().in('tmdb_movie_id', extra).throwOnError();
+    }
   });
 });
 

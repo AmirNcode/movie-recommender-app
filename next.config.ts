@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   },
   // Allow access to remote images (TMDB movie posters).
   images: {
+    // Only files of our own. The optimizer keeps copies for hours, and a shared
+    // card must be gone when sharing stops. Netlify uses its own image service,
+    // which does not read this.
+    localPatterns: [{ pathname: '/*.svg', search: '' }],
     remotePatterns: [
       {
         protocol: 'https',

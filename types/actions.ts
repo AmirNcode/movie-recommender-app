@@ -18,6 +18,8 @@ export type ActionFailure = {
     | 'save_failed'
     | 'load_failed'
     | 'no_taste_profile'
+    /** What it was based on is out of date. Look again, then retry. */
+    | 'changed'
     | 'quota_exceeded'
     | 'pro_required';
   /** Safe, user-displayable message. */

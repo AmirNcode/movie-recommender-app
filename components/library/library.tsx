@@ -2,7 +2,6 @@
 import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CircleUserRound } from 'lucide-react';
 import { useDeck } from '@/components/deck-provider';
 import { useOutbox } from '@/components/outbox-provider';
 import { PosterGrid } from '@/components/ui/poster-grid';
@@ -34,13 +33,7 @@ export function Library() {
     return () => clearTimeout(timer);
   }, [search]);
   return (
-    <main className="mx-auto w-full max-w-xl space-y-5 px-4 pt-[calc(env(safe-area-inset-top)+20px)] pb-6 lg:max-w-none lg:px-10">
-      <header className="flex items-center justify-between">
-        <h1 className="font-title text-5xl">Library</h1>
-        <Link className="grid size-12 lg:hidden place-items-center" aria-label="Profile" href="/profile">
-          <CircleUserRound size={30} />
-        </Link>
-      </header>
+    <>
       <input
         type="search"
         placeholder="Search this list"
@@ -51,7 +44,7 @@ export function Library() {
         className="min-h-12 w-full rounded-button bg-surface px-4"
       />
       <Results key={list + ':' + q} list={list} q={q} clear={() => setSearch('')} />
-    </main>
+    </>
   );
 }
 function Results({ list, q, clear }: { list: LibraryList; q: string; clear: () => void }) {
@@ -185,7 +178,7 @@ function Results({ list, q, clear }: { list: LibraryList; q: string; clear: () =
         )
       )}
       <div ref={sentinel} />
-      {entry && <EntrySheet entry={entry} close={() => select(null)} change={change} />}
+      {entry && <EntrySheet entry={entry} list={list} close={() => select(null)} change={change} />}
     </>
   );
 }

@@ -9,6 +9,7 @@ import { FilterSheet } from '@/components/filter-sheet';
 import { Message } from '@/components/ui/message';
 import { useToast } from '@/components/ui/toast';
 import type { Direction } from '@/lib/gesture';
+import { moviePath } from '@/lib/routes';
 import type { MovieCard, Rating } from '@/types/cards';
 
 const ALLOWED: ReadonlySet<Direction> = new Set<Direction>(['left', 'up', 'right']);
@@ -32,7 +33,7 @@ export function SwipeScreen({ initial }: { initial: Promise<SwipeStart> }) {
     start(first.movies);
   }, [first, setGenres, setRatings, start]);
 
-  const movies = first?.movies ?? deck.movies;
+  const movies = first?.movies ? deck.fresh(first.movies) : deck.movies;
   const genres = deck.genres ?? first?.genres ?? [];
 
   const ratings = first?.ratings ?? deck.ratings;
@@ -86,7 +87,7 @@ export function SwipeScreen({ initial }: { initial: Promise<SwipeStart> }) {
           onAction={onAction}
           onUndo={undo}
           canUndo={deck.canUndo}
-          onOpen={(movie) => router.push(`/movie/${movie.tmdbId}`)}
+          onOpen={(movie) => router.push(moviePath(movie.tmdbId, 'swipe'))}
           empty={
             deck.status === 'error' || first?.movies === null ? (
               <Message title="Movies did not load" actions={[{ label: 'Try again', onClick: () => void deck.reload() }]}>

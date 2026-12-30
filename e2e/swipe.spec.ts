@@ -50,6 +50,8 @@ test.beforeEach(async ({ page }) => {
     const { error } = await admin().from(table).delete().eq('user_id', id);
     if (error) throw error;
   }
+  // One account runs all of these tests, faster than any person opens decks.
+  await admin().from('rate_limits').delete().eq('key', `user:${id}:getQueuedMovies`).throwOnError();
   await logIn(page);
   await expect(top(page)).toBeVisible({ timeout: 15_000 });
 });
@@ -93,6 +95,41 @@ test('a short drag, a drag down and Cancel all keep the card', async ({ page }) 
   await expect(top(page)).toHaveText(first);
   expect(await saved(id)).toEqual([]);
   await expect(page).toHaveURL('/swipe'); // and a drag does not open the details
+});
+
+test('Undo right after a swipe puts the card back where it was', async ({ page }) => {
+  const card = () => activeCard(page).evaluate((node) => Math.round(node.getBoundingClientRect().x));
+  const before = await card();
+  for (const wait of [0, 100]) {
+    const title = await top(page).innerText();
+    await button(page, 'Want to watch').click();
+    if (wait) await page.waitForTimeout(wait);
+    await button(page, 'Undo').click();
+    await expect(top(page)).toHaveText(title);
+    await page.waitForTimeout(600);
+    expect(await card()).toBe(before);
+    await settle(page);
+  }
+});
+
+test('a movie whose choice is still waiting to be saved does not show again', async ({ page }) => {
+  const title = await top(page).innerText();
+  await page.route('**/api/actions', (route) => route.abort());
+  await button(page, 'Not for me').click();
+  await expect(top(page)).not.toHaveText(title);
+  await page.goto('/group'); // a new page: the deck starts over
+  await page.evaluate(() => {
+    const seen = ((window as unknown as { seen: string[] }).seen = []) as string[];
+    new MutationObserver(() => document.querySelectorAll('article h2').forEach((h) => seen.push(h.textContent!))).observe(
+      document.body,
+      { childList: true, subtree: true }
+    );
+  });
+  await page.getByRole('link', { name: 'Swipe', exact: true }).click();
+  await expect(top(page)).toBeVisible();
+  const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen).not.toContain(title);
 });
 
 test('a double tap decides on one movie', async ({ page }) => {

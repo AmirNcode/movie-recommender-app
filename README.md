@@ -5,7 +5,8 @@ Try twelve movies before signup. Trial choices stay in this browser for up to se
 ## Features
 
 - Swipe left for Not for me, right for Want to watch or up to rate a movie. Arrow keys and U work on the deck. Pending choices retry from browser storage.
-- For you offers five picks each day after five choices and some positive feedback. Local runs use closest matches without Gemini.
+- Your taste card appears in Library after five ratings, and visitors see theirs before signup. Save it as a picture or share a public link, which Stop sharing ends at once. A shared card is a snapshot in `taste_cards`, readable by the server only.
+- For you offers five picks each day, of different genres, after five choices and some positive feedback. Local runs use closest matches without Gemini.
 - Library includes searchable Want to watch, Seen and Loved lists. Removing a wanted movie dismisses it. Removing a seen movie forgets the rating.
 - Movie pages show trailers and streaming availability. Share links include the saved recommendation reason.
 - Group matches two people by code. Profile manages account details, email preferences and existing reports. Keep billing off.
@@ -43,7 +44,7 @@ The `:local` scripts and both test suites below refuse to run unless the databas
 - `npm run dev:local` / `npm run build:local` / `npm run start:local`
 - `npm run lint` — ESLint · `npm test` — Vitest unit tests
 - `npm run test:db` — tests against the local database
-- `npm run build:local && npm run test:e2e:local` — E2E at phone size against the local database
+- `npm run build:local && npm run test:e2e:local` — E2E at phone size against the local database. Do not run it together with `test:db`: its setup changes the seed movies those tests read
 - `npm run db:types` — regenerate `types/supabase.ts` from the local database
 - `node --env-file=.env scripts/backfill-embeddings.mjs` — embed pool movies missing vectors (the nightly cron keeps new rows embedded)
 

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Sofia_Sans, Sofia_Sans_Extra_Condensed } from 'next/font/google';
+import { SLOGAN } from '@/lib/brand';
 import { getSiteUrl } from '@/lib/site-url';
 import './globals.css';
 
@@ -13,7 +14,7 @@ const sofiaCondensed = Sofia_Sans_Extra_Condensed({
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
   title: 'Filmmoo',
-  description: 'AI-powered movie recommendations based on your swipe history.',
+  description: `${SLOGAN}. Swipe movies and get five picks a day.`,
 };
 
 export const viewport: Viewport = {

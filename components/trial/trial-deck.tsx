@@ -5,12 +5,15 @@ import { useRouter } from 'next/navigation';
 import { Deck } from '@/components/deck/deck';
 import { Sheet } from '@/components/ui/sheet';
 import { readTrial, saveTrial, storage, type TrialSwipe } from '@/lib/trial';
+import { SEEN_NEEDED } from '@/lib/taste-card';
+import { trialRemaining, trialTaste } from '@/lib/trial-taste';
+import { TasteCardImage } from '@/components/taste/taste-card';
 import type { MovieCard, CardAction } from '@/types/cards';
 import { useDeck } from '@/components/deck-provider';
 import { useOutbox } from '@/components/outbox-provider';
-const signup = (
+const signup = (label: string) => (
   <Link className="grid min-h-12 place-items-center rounded-button bg-red px-6 font-bold" href="/signup">
-    Create account
+    {label}
   </Link>
 );
 export function Onboarding({ movies, total }: { movies: MovieCard[]; total: number }) {
@@ -56,20 +59,49 @@ function subscribe() {
 }
 function VisitorDeck({ movies, hydrated }: { movies: MovieCard[]; hydrated: boolean }) {
   const [swipes, set] = useState<TrialSwipe[]>(() => (hydrated ? readTrial(storage(), Date.now()) : []));
-  const [prompt, show] = useState(!!movies.length && swipes.length >= movies.length);
-  const remaining = movies.filter((m) => !swipes.some((s) => s.tmdbId === m.tmdbId));
+  const remaining = trialRemaining(movies, swipes);
+  const { card, stats } = trialTaste(movies, swipes);
+  const [prompt, show] = useState(movies.length > 0 && remaining.length === 0);
+
   function choose(movie: MovieCard, action: CardAction) {
     const next = [...swipes, { tmdbId: movie.tmdbId, action, opId: crypto.randomUUID() }];
     saveTrial(storage(), next, Date.now());
     set(next);
-    if (next.length === 5 || remaining.length === 1) show(true);
+    const hasNewCard = !card && trialTaste(movies, next).card !== null;
+    if (next.length === 5 || hasNewCard || trialRemaining(movies, next).length === 0) show(true);
   }
+  const needed = SEEN_NEEDED - stats.seen;
+
   return (
     <>
-      {remaining.length ? <Cards movies={remaining} choose={choose} /> : signup}
-      <Sheet open={prompt} title="Keep your swipes" onClose={() => show(false)}>
-        <p className="mb-5 text-muted">Create an account to save your movies and see your daily picks.</p>
-        {signup}
+      {remaining.length > 0 ? (
+        <Cards movies={remaining} choose={choose} />
+      ) : (
+        <div className="grid gap-3">
+          {signup(card ? 'Create account to keep your card' : 'Create account')}
+          {card && (
+            <button className="min-h-12 rounded-button bg-raised font-bold" onClick={() => show(true)}>
+              See your taste card
+            </button>
+          )}
+        </div>
+      )}
+      <Sheet open={prompt} title={card ? 'Your first taste card' : 'Keep your swipes'} onClose={() => show(false)}>
+        {card ? (
+          <>
+            <TasteCardImage card={card} className="mx-auto mb-5 max-w-72" />
+            {signup('Create account to keep it')}
+          </>
+        ) : (
+          <>
+            <p className="mb-5 text-muted">
+              {remaining.length > 0
+                ? `Create an account to save your movies and see your daily picks. Rate ${needed} more ${needed === 1 ? 'movie' : 'movies'} you have seen to get your taste card.`
+                : 'Create an account and keep swiping to get your card.'}
+            </p>
+            {signup('Create account')}
+          </>
+        )}
         {remaining.length > 0 && (
           <button className="min-h-12 w-full" onClick={() => show(false)}>
             Keep swiping

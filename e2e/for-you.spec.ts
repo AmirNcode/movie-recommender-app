@@ -30,6 +30,13 @@ test('five picks persist, toggle and refresh on a new day', async ({ page }) => 
   await expect.poll(titles).toEqual(before);
   await save();
   await expect(strip.nth(1)).toHaveAttribute('aria-current', 'true');
+  // The same choice again, on its movie page, keeps it and moves on.
+  await strip.first().click();
+  await page.getByRole('link', { name: /^Details of/ }).click();
+  await expect(page).toHaveURL(/from=for-you/);
+  await save();
+  await expect(page).toHaveURL('/for-you');
+  await expect(strip.nth(1)).toHaveAttribute('aria-current', 'true');
   await strip.first().click();
   await save();
   await expect.poll(titles).toEqual(before);

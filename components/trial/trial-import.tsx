@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { clearTrial, readTrial, storage } from '@/lib/trial';
+import { afterImport, clearTrial, readTrial, storage } from '@/lib/trial';
 export function TrialImport({ userId }: { userId: string }) {
   const [destination, setDestination] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export function TrialImport({ userId }: { userId: string }) {
         signal: AbortSignal.timeout(20000),
       });
       if (!response.ok) throw Error();
-      const { total, unavailable } = await response.json();
+      const { total, rated, unavailable } = await response.json();
       if (!active) return;
       clearTrial(store);
       // Refresh the signed-in deck and all counts after the import.
@@ -27,7 +27,7 @@ export function TrialImport({ userId }: { userId: string }) {
         fail(true);
         return;
       }
-      const next = location.pathname === '/onboarding' && total >= 5 ? '/swipe' : location.href;
+      const next = afterImport(location, swipes, { total, rated });
       if (unavailable) setDestination(next);
       else location.replace(next);
     }

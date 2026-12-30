@@ -7,7 +7,7 @@ import { validTrial, type TrialSwipe } from './trial';
 export async function importTrial(
   client: SupabaseClient<Database>,
   swipes: TrialSwipe[],
-): Promise<ActionResult<{ imported: number; total: number; unavailable?: number }>> {
+): Promise<ActionResult<{ imported: number; total: number; rated: number; unavailable?: number }>> {
   if (!validTrial(swipes)) return { ok: false, code: 'validation', message: 'Invalid trial choices.' };
   let imported = 0;
   let unavailable = 0;
@@ -26,8 +26,12 @@ export async function importTrial(
       if (error) throw error;
       if (data === 'recorded') imported++;
     }
-    const { count } = await client.from('swipe_states').select('id', { count: 'exact', head: true }).throwOnError();
-    return { ok: true, data: { imported, total: count ?? 0, ...(unavailable ? { unavailable } : {}) } };
+    const states = () => client.from('swipe_states').select('id', { count: 'exact', head: true });
+    const [all, rated] = await Promise.all([
+      states().throwOnError(),
+      states().in('latest_action', ['disliked', 'meh', 'watched', 'loved']).throwOnError(),
+    ]);
+    return { ok: true, data: { imported, total: all.count ?? 0, rated: rated.count ?? 0, ...(unavailable ? { unavailable } : {}) } };
   } catch {
     return { ok: false, code: 'save_failed', message: 'Could not save trial choices.' };
   }
