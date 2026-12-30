@@ -28,6 +28,22 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3">
+          <h2 className="text-xl font-semibold">Shared Taste Cards</h2>
+          <p className="leading-7 text-muted">
+            Your taste card is private until you create a link for it. After that, anyone who has the link can see the
+            card without signing in. It shows the name you chose, if any, your taste title, your top genres, how many
+            movies you have seen, up to three movies you liked, and sometimes a favorite decade or director. It never
+            shows your email address or your full history. We ask search engines not to list it.
+          </p>
+          <p className="leading-7 text-muted">
+            The shared card stays as it was when you created or last updated the link. You can stop sharing at any time
+            from your taste card in Library. The link then stops working and Filmmoo deletes the shared card. Copies of
+            its picture may remain for a while in chat apps, with people who saved it, or in our hosting
+            provider&apos;s temporary storage. Deleting your account also ends the link.
+          </p>
+        </section>
+
+        <section className="space-y-3">
           <h2 className="text-xl font-semibold">How Filmmoo Uses Data</h2>
           <p className="leading-7 text-muted">
             Filmmoo uses your movie activity to personalize recommendations, keep your watchlist available across

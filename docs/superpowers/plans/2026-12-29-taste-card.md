@@ -20,7 +20,7 @@ Built on 2026-12-29 and going out as one release. Where the code differs from th
 - The deck ignores taps for 300 ms after a choice on any screen (`lib/tap-lock.ts`), not whenever it mounts.
 - AI picks that are too alike give way to closer matches, and popular movies come in before two picks share a main genre.
 
-Still to check on the live site: Share and Save image on a phone, fonts and pictures on Netlify, and whether Netlify's image service (`/.netlify/images?url=/t/<id>/image`) keeps a picture after Stop sharing. It does not read `images.localPatterns`. The privacy page does not mention public card links yet.
+Still to check on the live site: Share and Save image on a phone, fonts and pictures on Netlify, and whether Netlify's image service (`/.netlify/images?url=/t/<id>/image`) keeps a picture after Stop sharing. It does not read `images.localPatterns`.
 
 ## Global constraints
 
