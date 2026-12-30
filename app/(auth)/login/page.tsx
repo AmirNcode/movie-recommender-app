@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'motion/react';
 import { Loader2, Film } from 'lucide-react';
 import { login } from '@/actions/auth';
+import { SLOGAN } from '@/lib/brand';
 import { HOME_PATH, pathAfterLogin } from '@/lib/routes';
 import { createClient } from '@/lib/supabase/client';
 
@@ -78,12 +79,13 @@ export default function LoginPage() {
     <div className="min-h-screen bg-ground flex flex-col items-center justify-center p-4 text-ink font-sans relative overflow-hidden">
       <motion.div initial={false} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm z-10">
         <div className="text-center mb-8">
-          <Link href="/" className="min-h-11 inline-flex items-center gap-2 mb-6">
+          <Link href="/" className="min-h-11 inline-flex items-center gap-2">
             <div className="w-10 h-10 rounded-xl bg-surface flex items-center justify-center shadow-lg">
               <Film className="text-ink" size={20} />
             </div>
             <span className="text-2xl font-bold tracking-tight">Filmmoo</span>
           </Link>
+          <p className="mb-6 text-sm text-muted">{SLOGAN}</p>
           <h1 className="text-2xl font-semibold mb-2">Welcome back</h1>
           <p className="text-muted text-sm">Sign in to save your taste profile and access your watchlist.</p>
         </div>

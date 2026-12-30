@@ -16,13 +16,12 @@ import { RatingSheet } from '@/components/deck/rating-sheet';
 import { Poster } from '@/components/ui/poster';
 import { COMMIT_PX, dragDirection, resolveSwipe, type Direction } from '@/lib/gesture';
 import { metaLine } from '@/lib/movie-meta';
+import { areTapsLocked, lockTaps } from '@/lib/tap-lock';
 import { cn } from '@/lib/utils';
 import type { MovieCard, Rating } from '@/types/cards';
 
 /** The one on top and three below it, so their posters are ready in time. */
 const STACK = 4;
-/** After a choice, so that a double tap does not also decide on the next movie. */
-const LOCK_MS = 300;
 const KEYS: Record<string, Direction> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up' };
 
 /**
@@ -51,18 +50,17 @@ export function Deck({
 }) {
   const [leaving, setLeaving] = useState<Direction>('right');
   const [toRate, setToRate] = useState<MovieCard | null>(null);
-  const lockedUntil = useRef(0);
   const top = movies[0];
 
   function finish(movie: MovieCard, direction: Direction, rating?: Rating) {
-    lockedUntil.current = performance.now() + LOCK_MS;
+    lockTaps();
     setLeaving(direction);
     navigator.vibrate?.(10);
     onAction(movie, direction, rating);
   }
 
   function choose(direction: Direction) {
-    if (!top || !allowed.has(direction) || performance.now() < lockedUntil.current) return;
+    if (!top || !allowed.has(direction) || areTapsLocked()) return;
     if (direction === 'up') setToRate(top);
     else finish(top, direction);
   }

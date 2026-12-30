@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { choosePicks, type Candidate } from './choose-picks';
 
+const GENRES = ['Drama', 'Comedy', 'Crime', 'Horror', 'War', 'Music'];
+/** Closest first. The main genre repeats every six movies. */
 const candidates: Candidate[] = Array.from({ length: 30 }, (_, i) => ({
   tmdbId: i + 1,
-  title: `Movie ${i + 1}`,
+  // Not 1 to 30, which would read as parts of one series.
+  title: `Movie ${101 + i}`,
   year: 2000 + i,
-  genre: 'Drama',
+  genre: GENRES[i % GENRES.length],
   synopsis: 'A story.',
 }));
 const anchors = ['Heat', 'Alien', 'Up'];
@@ -14,8 +17,8 @@ const ids = (picks: { tmdbId: number }[]) => picks.map((pick) => pick.tmdbId);
 
 describe('choosePicks', () => {
   it('keeps a good answer as it is', () => {
-    const picks = choosePicks(answer(9, 3, 27, 14, 6), candidates, anchors);
-    expect(ids(picks)).toEqual([9, 3, 27, 14, 6]);
+    const picks = choosePicks(answer(9, 1, 28, 14, 6), candidates, anchors);
+    expect(ids(picks)).toEqual([9, 1, 28, 14, 6]);
     expect(picks[0].reason).toBe('Because 9');
   });
 
@@ -27,6 +30,35 @@ describe('choosePicks', () => {
       'Because 2',
       ...Array(3).fill('A close match to Heat and Alien.'),
     ]);
+  });
+
+  it('replaces an answer that is all alike, keeping its first movie', () => {
+    // 1, 7, 13, 19 and 25 are all dramas.
+    expect(ids(choosePicks(answer(7, 1, 13, 19, 25), candidates, anchors))).toEqual([7, 2, 3, 4, 5]);
+  });
+
+  it('goes by closeness, not by the AI, once the rule has to loosen', () => {
+    const dramas = candidates.map((movie) => ({ ...movie, genre: 'Drama' }));
+    expect(ids(choosePicks(answer(9, 3, 27, 14, 6), dramas, anchors))).toEqual([9, 1, 2, 3, 4]);
+  });
+
+  it('only takes movies the AI was offered, but fills up from all', () => {
+    const offered = new Set([1, 2, 3]);
+    expect(ids(choosePicks(answer(3, 30), candidates, anchors, undefined, { offered }))).toEqual([3, 1, 2, 4, 5]);
+  });
+
+  it('leaves out a genre the person keeps rejecting', () => {
+    expect(ids(choosePicks(null, candidates, anchors, undefined, { avoid: new Set(['Comedy']) }))).toEqual([1, 3, 4, 5, 6]);
+  });
+
+  it('takes popular movies before it gives two of one genre', () => {
+    const action = candidates.slice(0, 6).map((movie) => ({ ...movie, genre: 'Action' }));
+    const popular = ['Action', 'Comedy', 'Crime', 'Horror', 'War'].map((genre, i) => ({ tmdbId: 101 + i, title: `Hit ${101 + i}`, genre }));
+    const picks = choosePicks(answer(1, 2, 3, 4, 5), action, anchors, undefined, { popular });
+    expect(ids(picks)).toEqual([1, 102, 103, 104, 105]);
+    expect(picks[1].reason).toBe('A popular pick for something different.');
+    // Close matches that differ enough still come first.
+    expect(ids(choosePicks(null, candidates, anchors, undefined, { popular }))).toEqual([1, 2, 3, 4, 5]);
   });
 
   it('never gives more than five', () => {
@@ -71,6 +103,18 @@ it('only credits positive movies and distinguishes local matches from model pick
   const [first, second] = choosePicks({
     picks: [{ tmdbId: 2, reason: 'Like Alien', influenceIds: [90, 90, 999, 91] }],
   }, candidates, anchors, anchors.map((title, i) => ({ title, tmdbId: 90 + i, genre: 'Drama' })));
+  // 2 is a comedy and 1, the closest, a drama like everything they loved.
   expect(first).toMatchObject({ ranked: true, influenceIds: [90, 91] });
   expect(second).toMatchObject({ ranked: false, influenceIds: [90, 91] });
+});
+
+it('does not call a movie a close match when it shares nothing with what they like', () => {
+  const picks = choosePicks(null, candidates, anchors, [{ title: 'Heat', tmdbId: 90, genre: 'Drama' }]);
+  expect(picks[0].reason).toBe('Shares drama with Heat.');
+  expect(picks[1]).toEqual({
+    tmdbId: 2,
+    reason: 'Something different from your usual picks.',
+    ranked: false,
+    influenceIds: [],
+  });
 });

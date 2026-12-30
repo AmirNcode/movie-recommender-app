@@ -14,7 +14,7 @@ import type { NightCommand, NightView, Room } from '@/types/movie-night';
 import { Invite } from './invite';
 import { Nickname, primary, secondary } from './setup';
 
-export function NightRoom({ code }: { code: string }) {
+export function NightRoom({ code, nickname }: { code: string; nickname: string }) {
   const [view, setView] = useState<NightView>();
   const [signedIn, setSignedIn] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -99,7 +99,7 @@ export function NightRoom({ code }: { code: string }) {
           <p className="font-bold tracking-widest text-muted">ROOM {code}</p>
           <h1 className="font-title text-5xl">Join Movie Night</h1>
           <p className="text-muted">Swipe together to pick tonight’s movie. {signedIn ? '' : 'No account needed.'}</p>
-          <Nickname />
+          <Nickname defaultValue={nickname} />
           <button disabled={busy} className={primary}>Join room</button>
         </form>
       )}

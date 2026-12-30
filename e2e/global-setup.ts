@@ -33,6 +33,7 @@ export default async function globalSetup() {
     smoke: ['E2E_TEST_EMAIL', 'E2E_TEST_PASSWORD'],
     lib: ['LIB_EMAIL', 'LIB_PASSWORD'],
     layout: ['LAYOUT_EMAIL', 'LAYOUT_PASSWORD'],
+    taste: ['TASTE_EMAIL', 'TASTE_PASSWORD'],
     details: ['DETAILS_EMAIL', 'DETAILS_PASSWORD'],
     a: ['MN_A_EMAIL', 'MN_A_PASSWORD'],
   };
@@ -55,7 +56,24 @@ export default async function globalSetup() {
     createdIds.push(data.user.id);
   }
 
+  // Movie Night only deals movies with a poster, and the seeded ones have none.
+  const { data: withPosters } = await admin
+    .from('movies_cache')
+    .update({ poster_url: '/icon-512.png' })
+    .gte('tmdb_movie_id', 900001)
+    .lte('tmdb_movie_id', 900100)
+    .is('poster_url', null)
+    .select('tmdb_movie_id')
+    .throwOnError();
+
   return async function globalTeardown() {
+    if (withPosters.length > 0) {
+      await admin
+        .from('movies_cache')
+        .update({ poster_url: null })
+        .in('tmdb_movie_id', withPosters.map((movie) => movie.tmdb_movie_id))
+        .throwOnError();
+    }
     for (const id of createdIds) {
       await admin.auth.admin.deleteUser(id);
     }

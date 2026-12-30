@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MovieCard } from '@/types/cards';
-import { addMovies, changeElsewhere, decide, dropSwipe, emptyDeck, undoLast } from './deck-state';
+import { addMovies, changeElsewhere, decide, dropSwipe, emptyDeck, fresh, undoLast } from './deck-state';
 
 const movie = (tmdbId: number): MovieCard => ({
   tmdbId,
@@ -59,4 +59,8 @@ it('keeps library and pick actions out of Swipe undo and stale refills', () => {
   expect(ids(addMovies(edited, [movie(2), movie(3)], new Set()))).toEqual([]);
   const reset = changeElsewhere(dropSwipe(edited, 'pick'), movie(2), null);
   expect(ids(addMovies(reset, [movie(2), movie(3)], new Set()))).toEqual([2, 3]);
+});
+
+it('leaves out what was decided before the deck took over the movies that came with the page', () => {
+  expect(fresh(decide(emptyDeck, movie(1), 'a'), [1, 2].map(movie)).map((item) => item.tmdbId)).toEqual([2]);
 });

@@ -1,0 +1,45 @@
+/**
+ * The characters in assets/*.ttf, as ranges. Both files hold the same ones.
+ * lib/drawable.test.ts and the picture tests guard this list.
+ */
+const RANGES = [
+  [0x20, 0x7e],
+  [0xa0, 0x107],
+  [0x10a, 0x113],
+  [0x116, 0x11b],
+  [0x11e, 0x123],
+  [0x126, 0x127],
+  [0x12a, 0x12b],
+  [0x12e, 0x133],
+  [0x136, 0x13e],
+  [0x141, 0x148],
+  [0x14a, 0x14d],
+  [0x150, 0x15b],
+  [0x15e, 0x167],
+  [0x16a, 0x16b],
+  [0x16e, 0x17e],
+  [0x218, 0x21b],
+  [0x1e80, 0x1e85],
+  [0x1e9e, 0x1e9e],
+  [0x1ef2, 0x1ef3],
+  [0x2013, 0x2014],
+  [0x2018, 0x201a],
+  [0x201c, 0x201e],
+  [0x2020, 0x2020],
+  [0x2022, 0x2022],
+  [0x2026, 0x2026],
+  [0x2039, 0x203a],
+  [0x20ac, 0x20ac],
+  [0x2122, 0x2122],
+];
+
+/**
+ * Whether our own fonts have every character. `ImageResponse` sends any other
+ * text to Google Fonts, or to a server with emoji, to ask for its letters.
+ */
+export function isDrawable(text: string): boolean {
+  return [...text].every((character) => {
+    const code = character.codePointAt(0)!;
+    return RANGES.some(([first, last]) => code >= first && code <= last);
+  });
+}

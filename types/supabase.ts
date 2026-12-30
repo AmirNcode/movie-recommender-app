@@ -561,6 +561,30 @@ export type Database = {
         }
         Relationships: []
       }
+      taste_cards: {
+        Row: {
+          card: Json | null
+          id: string
+          revision: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          card?: Json | null
+          id?: string
+          revision?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          card?: Json | null
+          id?: string
+          revision?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_movie_queue: {
         Row: {
           consumed_at: string | null
@@ -758,6 +782,7 @@ export type Database = {
           want: number
         }[]
       }
+      get_taste_entries: { Args: never; Returns: Json }
       import_trial_action: {
         Args: {
           p_action: Database["public"]["Enums"]["swipe_action"]

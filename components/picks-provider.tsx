@@ -27,6 +27,8 @@ type PicksValue = {
   open: () => Promise<void>;
   /** Saves a choice and moves on. The same choice again reverses it. */
   choose: (pick: DailyPick, action: CardAction) => 'saved' | 'undone' | 'cannot_undo';
+  /** Saves a choice and moves on, also when it is the same one again. */
+  keep: (pick: DailyPick, action: CardAction) => void;
 };
 
 const PicksContext = createContext<PicksValue | null>(null);
@@ -87,33 +89,44 @@ export function PicksProvider({ children }: { children: ReactNode }) {
     }
   }, [flush, hasWaiting, update]);
 
+  /** Shows a decision on a pick, and returns all five as they are now. */
+  const decide = useCallback(
+    (pick: DailyPick, decision: Decision | null) => {
+      const shown = latest.current;
+      if (shown.status !== 'ready') return [];
+      choices.current += 1;
+      const picks = shown.picks.map((item) => (item.position === pick.position ? { ...item, decision } : item));
+      update({ ...shown, picks });
+      return picks;
+    },
+    [update]
+  );
+
+  const keep = useCallback(
+    (pick: DailyPick, action: CardAction) => {
+      const picks = decide(pick, { action, opId: act(pick, action) });
+      setSelected(nextUndecided(picks, pick.position));
+    },
+    [act, decide]
+  );
+
   const choose = useCallback(
     (pick: DailyPick, action: CardAction) => {
-      const shown = latest.current;
-      if (shown.status !== 'ready') return 'cannot_undo';
-
-      const decide = (decision: Decision | null) => {
-        choices.current += 1;
-        const picks = shown.picks.map((item) => (item.position === pick.position ? { ...item, decision } : item));
-        update({ ...shown, picks });
-        return picks;
-      };
-
+      if (latest.current.status !== 'ready') return 'cannot_undo';
       if (pick.decision?.action !== action) {
-        const picks = decide({ action, opId: act(pick, action) });
-        setSelected(nextUndecided(picks, pick.position));
+        keep(pick, action);
         return 'saved';
       }
       if (typeof action === 'number') return 'saved';
       if (!pick.decision.opId) return 'cannot_undo';
       undoOne(pick.decision.opId);
-      decide(null);
+      decide(pick, null);
       setSelected(pick.position);
       // An earlier choice may hold again, and only the server knows which.
       void open();
       return 'undone';
     },
-    [act, open, undoOne, update]
+    [decide, keep, open, undoOne]
   );
 
   const value = useMemo<PicksValue>(() => {
@@ -125,8 +138,9 @@ export function PicksProvider({ children }: { children: ReactNode }) {
       select: setSelected,
       open,
       choose,
+      keep,
     };
-  }, [choose, open, selected, view]);
+  }, [choose, keep, open, selected, view]);
 
   return <PicksContext.Provider value={value}>{children}</PicksContext.Provider>;
 }

@@ -66,7 +66,7 @@ it('leaves missing details empty instead of making them up', async () => {
     });
     expect(queued.error).toBeNull();
     expect(await loadDeck(user.id)).toEqual([
-      { tmdbId: bare, title: 'Bare', year: null, director: null, genre: null, synopsis: '', posterUrl: null },
+      { tmdbId: bare, title: 'Bare', year: null, director: null, genre: null, synopsis: '', posterUrl: null, mpaRating: null },
     ]);
   } finally {
     await admin.from('user_movie_queue').delete().eq('tmdb_movie_id', bare);

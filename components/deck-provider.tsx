@@ -2,7 +2,16 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useOutbox } from '@/components/outbox-provider';
-import { addMovies, changeElsewhere, decide, dropSwipe, emptyDeck, undoLast, type DeckState } from '@/lib/deck-state';
+import {
+  addMovies,
+  changeElsewhere,
+  decide,
+  dropSwipe,
+  emptyDeck,
+  fresh,
+  undoLast,
+  type DeckState,
+} from '@/lib/deck-state';
 import type { CardAction, MovieCard } from '@/types/cards';
 
 /** Asks for more when this few are left. */
@@ -18,6 +27,8 @@ type DeckValue = {
   /** Saves a swipe and takes the movie off the deck, wherever it was chosen. */
   act: (movie: MovieCard, action: CardAction, source?: 'swipe') => string;
   forget: (movie: MovieCard) => void;
+  /** Leaves out movies that were decided on since the page was asked for. */
+  fresh: (movies: MovieCard[]) => MovieCard[];
   undo: () => void;
   /** Reverses one swipe, whichever it was, without putting its movie back on top. */
   undoOne: (opId: string) => void;
@@ -138,6 +149,7 @@ export function DeckProvider({ children }: { children: ReactNode }) {
       start,
       act,
       forget,
+      fresh: (movies) => fresh(deck, movies),
       undo,
       undoOne,
       canUndo: deck.history.length > 0,

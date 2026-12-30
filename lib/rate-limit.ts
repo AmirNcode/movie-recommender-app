@@ -66,6 +66,11 @@ const ACTION_LIMITS: Record<string, RateLimitConfig> = {
     getWatchProviders: { maxRequests: 30, windowMs: 60_000 },
     getTrailer: { maxRequests: 30, windowMs: 60_000 },
     shareRecommendation: { maxRequests: 10, windowMs: 60_000 },
+    previewTasteCard: { maxRequests: 10, windowMs: 60_000 },
+    saveTasteCard: { maxRequests: 10, windowMs: 60_000 },
+    removeTasteCard: { maxRequests: 10, windowMs: 60_000 },
+    // Draws a picture, which is slow.
+    drawTasteCard: { maxRequests: 10, windowMs: 60_000 },
     getPreferences: { maxRequests: 30, windowMs: 60_000 },
     setPreferences: { maxRequests: 10, windowMs: 60_000 },
     // Movie Night (S6). Voting is fast-swipe cadence; the rest

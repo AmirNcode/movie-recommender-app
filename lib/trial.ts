@@ -1,12 +1,15 @@
 import { ONBOARDING_TITLES } from './onboarding-titles';
 import { isOutboxOp } from './outbox';
+import { HOME_PATH } from './routes';
+import { SEEN_NEEDED } from './taste-card';
+import { ratingsIn } from './trial-taste';
 import type { CardAction } from '@/types/cards';
 export type TrialSwipe = { opId: string; tmdbId: number; action: CardAction };
 const key = 'filmmoo.trial.v1';
 export function validTrial(value: unknown): value is TrialSwipe[] {
   return (
     Array.isArray(value) &&
-    value.length <= 12 &&
+    value.length <= ONBOARDING_TITLES.length &&
     value.every(
       (v) =>
         v &&
@@ -16,6 +19,18 @@ export function validTrial(value: unknown): value is TrialSwipe[] {
         isOutboxOp({ kind: 'act', id: v.opId, tmdbId: v.tmdbId, action: v.action }),
     )
   );
+}
+/** The page to open once a trial is saved: the card it made, if it made one. */
+export function afterImport(
+  { pathname, href }: Pick<URL, 'pathname' | 'href'>,
+  swipes: TrialSwipe[],
+  /** What the account holds now: a trial choice can be skipped. */
+  { total, rated }: { total: number; rated: number }
+) {
+  // Anywhere else, the person was on their way to something.
+  const hasJustSignedIn = pathname === '/onboarding' || pathname === HOME_PATH;
+  if (hasJustSignedIn && ratingsIn(swipes) >= SEEN_NEEDED && rated >= SEEN_NEEDED) return '/library/taste';
+  return pathname === '/onboarding' && total >= 5 ? HOME_PATH : href;
 }
 export function storage() {
   try {

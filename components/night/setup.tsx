@@ -13,10 +13,10 @@ export const primary = 'flex min-h-14 w-full items-center justify-center gap-2 r
 export const secondary = 'flex min-h-12 items-center justify-center gap-2 rounded-button bg-raised px-3 font-semibold disabled:opacity-50';
 const input = 'mt-2 min-h-13 w-full rounded-button border border-muted/25 bg-surface px-4 text-ink placeholder:text-muted';
 
-export function Nickname() {
+export function Nickname({ defaultValue }: { defaultValue: string }) {
   return (
     <label className="block font-semibold">Your nickname
-      <input className={input} name="nickname" autoComplete="nickname" required maxLength={24} placeholder="What should we call you?" />
+      <input className={input} name="nickname" autoComplete="nickname" defaultValue={defaultValue} required maxLength={24} placeholder="What should we call you?" />
     </label>
   );
 }
@@ -38,7 +38,7 @@ export function CodeEntry() {
   );
 }
 
-export function NightSetup({ initial, resume }: { initial: Filters; resume: string | null }) {
+export function NightSetup({ initial, resume, nickname }: { initial: Filters; resume: string | null; nickname: string }) {
   const router = useRouter();
   const [rule, setRule] = useState<Rule>('everyone');
   const [filters, setFilters] = useState(initial);
@@ -70,7 +70,7 @@ export function NightSetup({ initial, resume }: { initial: Filters; resume: stri
         } catch { setError('Could not create a room. Try again.'); }
         setBusy(false);
       }}>
-        <Nickname />
+        <Nickname defaultValue={nickname} />
         <fieldset>
           <legend className="mb-2 font-semibold">How do you pick a winner?</legend>
           <div className="grid grid-cols-2 gap-2">

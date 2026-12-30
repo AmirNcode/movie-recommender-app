@@ -69,7 +69,7 @@ test('lists, ratings, removal and server search', async ({ page }) => {
   await button('Classic 0').click();
   const scroll = await page.evaluate(() => scrollY);
   await page.getByRole('link', { name: 'Movie details' }).click();
-  await expect(page).toHaveURL('/movie/800000');
+  await expect(page).toHaveURL('/movie/800000?from=library&list=want');
   await page.goBack();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(scroll);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Swipe' }).click();

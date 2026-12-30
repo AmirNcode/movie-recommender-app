@@ -7,18 +7,25 @@ import { logger } from '@/lib/logger';
 import { sanitiseForPrompt } from '@/lib/sanitise';
 import { buildTasteProfile, tasteSectionsText, type TasteProfile } from '@/lib/taste-profile';
 import type { PicksResponse } from '@/types/picks';
-import { MAX_REASON, PICKS_PER_DAY, choosePicks, type Candidate, type ChosenPick } from './choose-picks';
+import { MAX_REASON, PICKS_PER_DAY, choosePicks, type Candidate, type ChosenPick, type Popular } from './choose-picks';
+import { RankTimeout, rankFailure } from './rank-failure';
+import { fillVaried, rejectedGenres, shortlist } from './variety';
 import { adminClient, findSet, loadPicks, must, type Admin } from './daily-picks';
 
 const MODEL = 'gemini-3.5-flash-lite';
 const RANK_TIMEOUT_MS = 20_000;
-/** Matches to fetch, so that enough are left after dropping recent picks. */
-const MATCH_COUNT = 100;
+/** Matches to fetch: enough that every genre is among them. The most the database gives. */
+const MATCH_COUNT = 400;
+/** What the AI chooses from, with at most so many of one main genre. */
 const CANDIDATE_COUNT = 30;
+const PER_GENRE = 4;
+/** Popular movies to choose five different ones from. */
+const POPULAR_COUNT = 100;
+/** More than the pool holds, and what the database returns at most. */
+const POOL_LIMIT = 1000;
 const NO_REPEAT_DAYS = 30;
 
 const LEARNING_REASON = 'A popular pick while we learn your taste.';
-const FILLER_REASON = 'A popular pick for something different.';
 
 export type RankResult = { answer: unknown; promptTokens: number | null; outputTokens: number | null };
 export type Rank = (prompt: string, signal: AbortSignal) => Promise<RankResult>;
@@ -96,22 +103,24 @@ async function pickMovies(
       profile[group] = profile[group].filter((movie) => !/^Seed Movie [0-9]+$/.test(movie.title));
     }
   }
-  const candidates = await closestMovies(admin, userId, profile, recent);
+  const avoid = rejectedGenres(profile);
+  const [candidates, popular] = await Promise.all([
+    closestMovies(admin, userId, profile, recent),
+    popularMovies(admin, userId, recent),
+  ]);
   if (!candidates) {
-    const popular = await popularMovies(admin, userId, recent);
-    return { picks: popular.map((tmdbId) => ({ tmdbId, reason: LEARNING_REASON })), usage: null };
+    const picks = fillVaried([], popular, PICKS_PER_DAY, avoid);
+    return { picks: picks.map(({ tmdbId }) => ({ tmdbId, reason: LEARNING_REASON })), usage: null };
   }
 
-  const usage =
-    rank && candidates.length > 0 ? await rankInTime(rank, picksPrompt(profile, candidates), timeoutMs) : null;
+  const offered = shortlist(candidates, CANDIDATE_COUNT, PER_GENRE);
+  const usage = rank && offered.length > 0 ? await rankInTime(rank, picksPrompt(profile, offered), timeoutMs) : null;
   const anchors = [...profile.loved, ...profile.watched, ...profile.wanted];
-  const picks = choosePicks(usage?.answer, candidates, anchors.map((m) => m.title), anchors);
-
-  if (picks.length < PICKS_PER_DAY) {
-    const skip = new Set([...recent, ...picks.map((pick) => pick.tmdbId)]);
-    const popular = await popularMovies(admin, userId, skip);
-    picks.push(...popular.slice(0, PICKS_PER_DAY - picks.length).map((tmdbId) => ({ tmdbId, reason: FILLER_REASON })));
-  }
+  const picks = choosePicks(usage?.answer, candidates, anchors.map((m) => m.title), anchors, {
+    offered: new Set(offered.map((movie) => movie.tmdbId)),
+    avoid,
+    popular,
+  });
   return { picks, usage };
 }
 
@@ -155,7 +164,6 @@ async function closestMovies(
   return matches
     .filter((match) => !recent.has(match.tmdb_movie_id))
     .filter((match) => process.env.RECS_ENGINE !== 'gemini' || !/^Seed Movie [0-9]+$/.test(match.title))
-    .slice(0, CANDIDATE_COUNT)
     .map((match) => ({
       tmdbId: match.tmdb_movie_id,
       title: match.title,
@@ -165,8 +173,8 @@ async function closestMovies(
     }));
 }
 
-/** The next five movies in the person's deck, then the most popular ones. */
-async function popularMovies(admin: Admin, userId: string, skip: Set<number>): Promise<number[]> {
+/** The next movies in the person's deck, then the most popular ones, without any they know. */
+async function popularMovies(admin: Admin, userId: string, skip: Set<number>): Promise<Popular[]> {
   const [deck, pool] = await Promise.all([
     admin
       .from('user_movie_queue')
@@ -176,25 +184,30 @@ async function popularMovies(admin: Admin, userId: string, skip: Set<number>): P
       .is('discarded_at', null)
       .order('queue_rank')
       .limit(200),
-    admin.from('movies_cache').select('tmdb_movie_id').not('pool_rank', 'is', null).order('pool_rank').limit(400),
+    admin.from('movies_cache').select('tmdb_movie_id').not('pool_rank', 'is', null).order('pool_rank').limit(POOL_LIMIT),
   ]);
   const ids = [...new Set([...must(deck), ...must(pool)].map((row) => row.tmdb_movie_id))];
 
   // Bound each request by candidates, not by the person's lifetime history.
   // Small batches fit in the URL and stay below the database response cap.
-  const result: number[] = [];
+  const result: Popular[] = [];
   const batchSize = 100;
-  for (let offset = 0; offset < ids.length && result.length < PICKS_PER_DAY; offset += batchSize) {
+  for (let offset = 0; offset < ids.length && result.length < POPULAR_COUNT; offset += batchSize) {
     const batch = ids.slice(offset, offset + batchSize).filter((id) => !skip.has(id));
     if (!batch.length) continue;
-    const [states, saved] = await Promise.all([
+    const [states, saved, details] = await Promise.all([
       admin.from('swipe_states').select('tmdb_movie_id').eq('user_id', userId).in('tmdb_movie_id', batch),
       admin.from('watchlists').select('tmdb_movie_id').eq('user_id', userId).in('tmdb_movie_id', batch),
+      admin.from('movies_cache').select('tmdb_movie_id, title, genre').in('tmdb_movie_id', batch),
     ]);
     const known = new Set([...must(states), ...must(saved)].map((row) => row.tmdb_movie_id));
-    result.push(...batch.filter((id) => !known.has(id)));
+    const movies = new Map(must(details).map((row) => [row.tmdb_movie_id, row]));
+    for (const id of batch) {
+      const movie = movies.get(id);
+      if (movie && !known.has(id)) result.push({ tmdbId: id, title: movie.title, genre: movie.genre });
+    }
   }
-  return result.slice(0, PICKS_PER_DAY);
+  return result;
 }
 
 async function rankInTime(rank: Rank, prompt: string, timeoutMs: number): Promise<RankResult | null> {
@@ -204,11 +217,11 @@ async function rankInTime(rank: Rank, prompt: string, timeoutMs: number): Promis
     return await Promise.race([
       rank(prompt, controller.signal),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('The AI took too long')), timeoutMs);
+        timer = setTimeout(() => reject(new RankTimeout()), timeoutMs);
       }),
     ]);
-  } catch {
-    logger.warn('DAILY_PICKS_RANK_FAILED', { model: MODEL });
+  } catch (error) {
+    logger.warn('DAILY_PICKS_RANK_FAILED', { model: MODEL, ...rankFailure(error) });
     return null;
   } finally {
     clearTimeout(timer);
@@ -242,7 +255,8 @@ ${lines.join('\n')}
 ## Instructions
 
 1. Choose five different ids from the candidates, best first.
-2. Make the five feel different from each other: vary the genre, tone and era.
+2. No two may have the same first genre, share more than one genre, or belong to
+   the same series or franchise. Vary the tone and era too.
 3. Do not simply choose the most famous ones.
 4. For each, write a "reason" of at most ${MAX_REASON} characters, speaking to the
    person as "you". Connect a specific theme, style or feeling to a movie they

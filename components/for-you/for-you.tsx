@@ -14,6 +14,7 @@ import { Poster } from '@/components/ui/poster';
 import { useToast } from '@/components/ui/toast';
 import type { Direction } from '@/lib/gesture';
 import { metaLine } from '@/lib/movie-meta';
+import { moviePath } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type { CardAction, Rating } from '@/types/cards';
 import type { DailyPick } from '@/types/picks';
@@ -178,7 +179,7 @@ function Pick({ pick }: { pick: DailyPick }) {
           {meta && <p className="mt-1.5">{meta}</p>}
         </div>
         <Link
-          href={`/movie/${pick.tmdbId}`}
+          href={moviePath(pick.tmdbId, 'for-you')}
           aria-label={`Details of ${pick.title}`}
           className="absolute inset-0 rounded-card -outline-offset-4"
         />
@@ -194,9 +195,9 @@ function Pick({ pick }: { pick: DailyPick }) {
             <h4 className="text-sm font-semibold">Based on your taste</h4>
             <div className="flex shrink-0 gap-1.5">
               {pick.influences.map((movie) => (
-                <Link key={movie.tmdbId} href={'/movie/' + movie.tmdbId} aria-label={'Inspired by ' + movie.title}
-                  title={movie.title} className="block w-10 rounded-poster [@media(max-height:700px)]:w-8">
-                  <Poster movie={movie} sizes="40px" />
+                <Link key={movie.tmdbId} href={moviePath(movie.tmdbId, 'for-you')} aria-label={'Inspired by ' + movie.title}
+                  title={movie.title} className="grid min-h-11 min-w-11 place-items-center rounded-poster">
+                  <Poster movie={movie} sizes="40px" className="w-10 [@media(max-height:700px)]:w-8" />
                 </Link>
               ))}
             </div>

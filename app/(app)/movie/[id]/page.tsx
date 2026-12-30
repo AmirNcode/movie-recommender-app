@@ -1,11 +1,13 @@
 import { notFound } from 'next/navigation';
 import { Details } from '@/components/movie/details';
 import { loadMovieDetails } from '@/lib/movie-details';
+import { parseOrigin } from '@/lib/routes';
 import { createClient } from '@/lib/supabase/server';
-export default async function Movie({ params }: { params: Promise<{ id: string }> }) {
+export default async function Movie({ params, searchParams }: PageProps<'/movie/[id]'>) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) notFound();
   const movie = await loadMovieDetails(await createClient(), Number(id));
   if (!movie) notFound();
-  return <Details key={id} movie={movie} />;
+  const { from, list } = await searchParams;
+  return <Details key={id} movie={movie} {...parseOrigin(from, list)} />;
 }

@@ -29,6 +29,16 @@ test('a host invites a nickname-only guest and both see the unanimous match', as
     for (const player of [page, guest])
       await expect(player.getByRole('heading', { name: 'It’s a match!' })).toBeVisible({ timeout: 8000 });
     await expect(guest.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/signup');
+
+    // The host's name is remembered, and can still be changed.
+    await page.goto('/group');
+    const nickname = page.getByLabel('Your nickname');
+    await expect(nickname).toHaveValue('Host');
+    await nickname.fill('Popcorn');
+    await page.getByRole('button', { name: 'Create room' }).click();
+    await expect(page.getByTestId('night-code')).toBeVisible();
+    await page.goto('/group');
+    await expect(page.getByLabel('Your nickname')).toHaveValue('Popcorn');
   } finally {
     await guest.close();
   }
